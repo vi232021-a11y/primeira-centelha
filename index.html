@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -20,6 +19,21 @@
 }
 *{box-sizing:border-box}
 body{
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  const SUPABASE_URL = "https://enmnykrbbmobvnrqvbwu.supabase.co";
+
+  const SUPABASE_ANON_KEY = "sb_publishable_nieMDIUqrkwmfzPtwOk3jA_f4QLjjwq";
+
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+  );
+
+  console.log("Primeira Centelha: conexão Supabase inicializada!");
+</script>
+
   margin:0;background:var(--bg);color:var(--text);
   font-family:Inter,Arial,sans-serif;min-height:100vh;
 }
