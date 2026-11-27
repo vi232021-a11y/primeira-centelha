@@ -1,0 +1,344 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Primeira Centelha | Mestre de RPG</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg:#11120f;
+  --panel:#1c1d18;
+  --panel2:#25251e;
+  --gold:#c6a15b;
+  --gold2:#e5c887;
+  --text:#eee7d8;
+  --muted:#a9a18f;
+  --line:#39372d;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,Arial,sans-serif;min-height:100vh;
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.layout{display:flex;min-height:100vh}
+.sidebar{
+  width:255px;background:#191a15;border-right:1px solid var(--line);
+  padding:25px 16px;flex-shrink:0;
+}
+.brand{text-align:center;padding:10px 5px 28px}
+.brand .symbol{font-size:35px;color:var(--gold)}
+.brand h1{
+  font-family:Cinzel,serif;color:var(--gold2);
+  font-size:21px;letter-spacing:2px;margin:8px 0;
+}
+.brand p{font-size:10px;letter-spacing:3px;color:var(--muted)}
+.menu-label{font-size:10px;color:#777363;letter-spacing:2px;margin:22px 12px 9px}
+.nav{
+  width:100%;display:flex;gap:12px;align-items:center;
+  background:transparent;color:#c8c0ad;border:0;
+  padding:13px 12px;border-radius:7px;text-align:left;margin:3px 0;
+}
+.nav:hover,.nav.active{background:#302c22;color:var(--gold2)}
+.nav .ico{width:23px;text-align:center;font-size:17px}
+.sidebar-bottom{margin-top:35px;border-top:1px solid var(--line);padding:18px 10px}
+.sidebar-bottom small{color:var(--muted);line-height:1.8}
+main{flex:1;min-width:0;padding:28px 4%;max-width:1500px;margin:auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;gap:15px}
+.topbar small{color:var(--muted)}
+.top-actions{display:flex;align-items:center;gap:10px}
+.avatar{
+  background:#393326;border:1px solid var(--gold);
+  color:var(--gold2);width:38px;height:38px;border-radius:50%;
+  display:grid;place-items:center;font-family:Cinzel,serif
+}
+h2,h3{font-family:Cinzel,serif;font-weight:600}
+h2{font-size:26px;margin:0 0 8px;color:var(--gold2)}
+h3{font-size:17px}
+.subtitle{color:var(--muted);font-size:13px;margin-bottom:25px}
+.hero{
+  border:1px solid #665333;border-radius:12px;padding:35px;
+  background:linear-gradient(110deg,#29251c,#1b1b17 70%);
+  position:relative;overflow:hidden;margin-bottom:25px;
+}
+.hero:after{
+  content:"✦";position:absolute;right:7%;top:15%;
+  font-size:130px;color:#c6a15b12;
+}
+.hero h2{font-size:30px;max-width:650px}
+.hero p{color:#c7beaa;max-width:570px;line-height:1.7;font-size:14px}
+.btn{
+  border:1px solid var(--gold);background:var(--gold);
+  color:#211c12;padding:11px 17px;border-radius:6px;
+  font-weight:700;font-size:12px;
+}
+.btn:hover{background:var(--gold2)}
+.btn-outline{background:transparent;color:var(--gold2)}
+.btn-outline:hover{background:#332d20}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:25px}
+.stat,.card{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:9px;padding:20px;
+}
+.stat small{color:var(--muted);font-size:11px}
+.stat strong{display:block;font-family:Cinzel,serif;color:var(--gold2);font-size:27px;margin-top:9px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+.section-head h3{margin:0}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.card{min-height:130px}
+.card h3{color:var(--gold2);margin:0 0 9px}
+.card p{font-size:12px;color:var(--muted);line-height:1.6}
+.tag{font-size:10px;color:var(--gold2);border:1px solid #675431;padding:5px 8px;border-radius:20px}
+.card-footer{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.page{display:none}
+.page.active{display:block}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field label{font-size:12px;color:var(--gold2)}
+.field input,.field select,.field textarea{
+  background:#11120f;border:1px solid var(--line);color:var(--text);
+  padding:12px;border-radius:6px;width:100%;
+}
+.field textarea{min-height:90px;resize:vertical}
+.form-actions{display:flex;gap:10px;margin-top:20px}
+.character,.campaign{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;padding:18px;margin-bottom:12px;
+}
+.character h3,.campaign h3{color:var(--gold2);margin:0 0 8px}
+.character p,.campaign p{font-size:12px;color:var(--muted)}
+.dice-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.die{
+  background:#28271f;border:1px solid #675431;color:var(--gold2);
+  padding:22px 8px;border-radius:8px;font-family:Cinzel,serif;
+  font-size:23px;
+}
+.die:hover{background:#393225}
+.result{
+  margin-top:20px;padding:25px;background:#29251c;
+  border:1px solid var(--gold);border-radius:9px;text-align:center;
+}
+.result strong{font-size:38px;color:var(--gold2);font-family:Cinzel,serif}
+.empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:8px}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:#777363;font-size:10px;text-align:center}
+@media(max-width:750px){
+ .layout{display:block}.sidebar{width:100%;padding:12px}
+ .brand{padding:5px}.brand h1{font-size:17px}
+ .menu-label,.sidebar-bottom{display:none}
+ .nav{display:inline-flex;width:auto;padding:9px;font-size:11px}
+ main{padding:20px 15px}
+ .hero{padding:23px}.hero h2{font-size:23px}
+ .stats{grid-template-columns:1fr}
+ .cards{grid-template-columns:1fr}
+ .form-grid{grid-template-columns:1fr}
+ .dice-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">
+    <div class="symbol">✦</div>
+    <h1>PRIMEIRA<br>CENTELHA</h1>
+    <p>CRÔNICAS DE AVENTURA</p>
+  </div>
+  <div class="menu-label">SUA JORNADA</div>
+  <button class="nav active" data-page="inicio">⌂ <span>Visão geral</span></button>
+  <button class="nav" data-page="campanhas">⚔ <span>Campanhas</span></button>
+  <button class="nav" data-page="personagens">♙ <span>Personagens</span></button>
+  <div class="menu-label">FERRAMENTAS DO MESTRE</div>
+  <button class="nav" data-page="dados">✧ <span>Dados e testes</span></button>
+  <button class="nav" data-page="mestre">♜ <span>Mestre de IA</span></button>
+  <button class="nav" data-page="diario">▤ <span>Diário de aventuras</span></button>
+  <div class="sidebar-bottom">
+    <small>PRIMEIRA CENTELHA<br>Um mundo de possibilidades.<br>Versão inicial 0.1</small>
+  </div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div><small>O SEU REFÚGIO DE AVENTURAS</small></div>
+    <div class="top-actions"><span class="tag">D&D 5ª Edição</span><div class="avatar">M</div></div>
+  </div>
+
+  <section class="page active" id="inicio">
+    <div class="hero">
+      <small style="color:var(--gold)">SEJA BEM-VINDO, AVENTUREIRO</small>
+      <h2>Toda grande lenda começa com uma centelha.</h2>
+      <p>Prepare seus heróis, reúna seus companheiros e descubra histórias que ainda não foram contadas. Seu próximo mundo começa aqui.</p>
+      <button class="btn" onclick="showPage('personagens')">✦ Criar personagem</button>
+      <button class="btn btn-outline" onclick="showPage('campanhas')">Ver campanhas</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>CAMPANHAS CRIADAS</small><strong id="totalCampaigns">0</strong></div>
+      <div class="stat"><small>PERSONAGENS</small><strong id="totalCharacters">0</strong></div>
+      <div class="stat"><small>AVENTURAS REGISTRADAS</small><strong id="totalJournal">0</strong></div>
+    </div>
+    <div class="section-head"><h3>Primeiros passos</h3></div>
+    <div class="cards">
+      <div class="card"><h3>⚔ Criar uma campanha</h3><p>Construa um mundo, defina as regras e prepare uma aventura.</p><button class="btn btn-outline" onclick="showPage('campanhas')">Acessar</button></div>
+      <div class="card"><h3>♙ Forjar um herói</h3><p>Crie seu personagem e prepare sua ficha para a jornada.</p><button class="btn btn-outline" onclick="showPage('personagens')">Acessar</button></div>
+      <div class="card"><h3>✧ Rolar os dados</h3><p>Faça testes e deixe a sorte decidir os próximos acontecimentos.</p><button class="btn btn-outline" onclick="showPage('dados')">Acessar</button></div>
+      <div class="card"><h3>♜ Conhecer o Mestre</h3><p>Em breve, uma inteligência artificial conduzirá suas aventuras.</p><button class="btn btn-outline" onclick="showPage('mestre')">Acessar</button></div>
+    </div>
+  </section>
+
+  <section class="page" id="campanhas">
+    <h2>Campanhas</h2><p class="subtitle">Suas histórias, seus mundos e suas jornadas.</p>
+    <div class="card">
+      <h3>Nova campanha</h3>
+      <div class="form-grid">
+        <div class="field"><label>Nome da campanha</label><input id="campName" placeholder="Ex.: As Cinzas de Valdoria"></div>
+        <div class="field"><label>Versão das regras</label><select id="campEdition"><option>D&D 5e - 2014</option><option>D&D 5e - 2024</option></select></div>
+        <div class="field"><label>Nível inicial</label><select id="campLevel"><option>1</option><option>2</option><option>3</option><option>5</option></select></div>
+        <div class="field"><label>Ambientação</label><input id="campWorld" placeholder="Ex.: Fantasia medieval"></div>
+      </div>
+      <div class="field" style="margin-top:14px"><label>Descrição</label><textarea id="campDesc" placeholder="Conte um pouco sobre sua aventura..."></textarea></div>
+      <div class="form-actions"><button class="btn" onclick="addCampaign()">Criar campanha</button></div>
+    </div>
+    <div class="section-head" style="margin-top:25px"><h3>Suas campanhas</h3></div>
+    <div id="campaignList"></div>
+  </section>
+
+  <section class="page" id="personagens">
+    <h2>Personagens</h2><p class="subtitle">Heróis que escreverão a história.</p>
+    <div class="card">
+      <h3>Forjar novo personagem</h3>
+      <p>Esta é a primeira versão da ficha. A criação assistida por IA será integrada posteriormente.</p>
+      <div class="form-grid">
+        <div class="field"><label>Nome do personagem</label><input id="charName" placeholder="Nome do herói"></div>
+        <div class="field"><label>Raça / Espécie</label><select id="charRace"><option>Humano</option><option>Elfo</option><option>Anão</option><option>Halfling</option><option>Draconato</option><option>Gnomo</option><option>Meio-elfo</option><option>Meio-orc</option><option>Tiefling</option><option>Outra</option></select></div>
+        <div class="field"><label>Classe</label><select id="charClass"><option>Guerreiro</option><option>Mago</option><option>Ladino</option><option>Clérigo</option><option>Paladino</option><option>Patrulheiro</option><option>Bárbaro</option><option>Bardo</option><option>Druida</option><option>Monge</option><option>Bruxo</option><option>Feiticeiro</option></select></div>
+        <div class="field"><label>Versão das regras</label><select id="charEdition"><option>D&D 5e - 2014</option><option>D&D 5e - 2024</option></select></div>
+        <div class="field"><label>Nível</label><select id="charLevel"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+        <div class="field"><label>Antecedente</label><input id="charBackground" placeholder="Ex.: Soldado, sábio..."></div>
+      </div>
+      <div class="field" style="margin-top:14px"><label>História e personalidade</label><textarea id="charStory" placeholder="Quem é seu personagem? De onde veio? O que procura?"></textarea></div>
+      <div class="form-actions"><button class="btn" onclick="addCharacter()">Salvar personagem</button></div>
+    </div>
+    <div class="section-head" style="margin-top:25px"><h3>Biblioteca de heróis</h3></div>
+    <div id="characterList"></div>
+  </section>
+
+  <section class="page" id="dados">
+    <h2>Dados e testes</h2><p class="subtitle">Que os dados decidam seu destino.</p>
+    <div class="card">
+      <h3>Rolagem de dados</h3>
+      <p>Selecione o dado que deseja rolar.</p>
+      <div class="dice-grid">
+        <button class="die" onclick="roll(4)">D4</button>
+        <button class="die" onclick="roll(6)">D6</button>
+        <button class="die" onclick="roll(8)">D8</button>
+        <button class="die" onclick="roll(10)">D10</button>
+        <button class="die" onclick="roll(12)">D12</button>
+        <button class="die" onclick="roll(20)">D20</button>
+        <button class="die" onclick="roll(100)">D100</button>
+        <button class="die" onclick="roll(20,true)">D20 Vantagem</button>
+      </div>
+      <div class="result"><small>RESULTADO DA ROLAGEM</small><br><strong id="diceResult">—</strong><p id="diceDetail">Aguardando sua rolagem...</p></div>
+    </div>
+  </section>
+
+  <section class="page" id="mestre">
+    <h2>O Mestre de IA</h2><p class="subtitle">A inteligência por trás das suas aventuras.</p>
+    <div class="hero">
+      <div style="font-size:35px">♜ ✧</div>
+      <h2>O Mestre está sendo preparado.</h2>
+      <p>Em breve, você poderá conversar com um narrador inteligente, que conduzirá aventuras, interpretará personagens, administrará combates e acompanhará as decisões dos jogadores.</p>
+      <span class="tag">Integração de IA — próxima etapa</span>
+    </div>
+    <div class="card">
+      <h3>O que estamos preparando</h3>
+      <p>• Narrativa dinâmica e interativa.</p>
+      <p>• Memória dos acontecimentos da campanha.</p>
+      <p>• Interpretação de NPCs e criaturas.</p>
+      <p>• Aplicação das regras da edição selecionada.</p>
+      <p>• Integração com as fichas dos personagens.</p>
+    </div>
+  </section>
+
+  <section class="page" id="diario">
+    <h2>Diário de aventuras</h2><p class="subtitle">As memórias de cada jornada.</p>
+    <div class="card">
+      <h3>Registrar acontecimento</h3>
+      <div class="field"><label>Título</label><input id="journalTitle" placeholder="Ex.: O primeiro encontro"></div>
+      <div class="field" style="margin-top:12px"><label>Relato</label><textarea id="journalText" placeholder="O que aconteceu na aventura?"></textarea></div>
+      <button class="btn" style="margin-top:15px" onclick="addJournal()">Salvar registro</button>
+    </div>
+    <div class="section-head" style="margin-top:25px"><h3>Registros</h3></div>
+    <div id="journalList"></div>
+  </section>
+
+  <footer>PRIMEIRA CENTELHA · UM MUNDO DE POSSIBILIDADES · VERSÃO 0.1</footer>
+</main>
+</div>
+<script>
+const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
+const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
+
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+
+function addCampaign(){
+  const name=document.getElementById("campName").value.trim();
+  if(!name)return alert("Informe o nome da campanha.");
+  const data=getData("pc_campaigns");
+  data.push({name,edition:campEdition.value,level:campLevel.value,world:campWorld.value,desc:campDesc.value});
+  saveData("pc_campaigns",data);
+  ["campName","campWorld","campDesc"].forEach(id=>document.getElementById(id).value="");
+  render();
+}
+function addCharacter(){
+  const name=document.getElementById("charName").value.trim();
+  if(!name)return alert("Informe o nome do personagem.");
+  const data=getData("pc_characters");
+  data.push({name,race:charRace.value,classe:charClass.value,edition:charEdition.value,level:charLevel.value,background:charBackground.value,story:charStory.value});
+  saveData("pc_characters",data);
+  ["charName","charBackground","charStory"].forEach(id=>document.getElementById(id).value="");
+  render();
+}
+function addJournal(){
+  const title=journalTitle.value.trim(),text=journalText.value.trim();
+  if(!title||!text)return alert("Preencha o título e o relato.");
+  const data=getData("pc_journal");
+  data.unshift({title,text,date:new Date().toLocaleDateString("pt-BR")});
+  saveData("pc_journal",data);
+  journalTitle.value="";journalText.value="";
+  render();
+}
+function removeItem(key,index){
+  const data=getData(key);data.splice(index,1);saveData(key,data);render();
+}
+function roll(sides,advantage=false){
+  const a=Math.floor(Math.random()*sides)+1;
+  const b=advantage?Math.floor(Math.random()*sides)+1:null;
+  const result=advantage?Math.max(a,b):a;
+  diceResult.textContent=result;
+  diceDetail.textContent=advantage?`Resultados: ${a} e ${b}. Maior resultado considerado.`:`Resultado de 1d${sides}.`;
+}
+function render(){
+  const campaigns=getData("pc_campaigns"),characters=getData("pc_characters"),journal=getData("pc_journal");
+  totalCampaigns.textContent=campaigns.length;
+  totalCharacters.textContent=characters.length;
+  totalJournal.textContent=journal.length;
+  campaignList.innerHTML=campaigns.length?campaigns.map((c,i)=>`<div class="campaign"><h3>${escapeHTML(c.name)}</h3><p>${escapeHTML(c.edition)} · Nível ${escapeHTML(c.level)} · ${escapeHTML(c.world||"Fantasia medieval")}</p><p>${escapeHTML(c.desc||"Sem descrição.")}</p><button class="btn btn-outline" onclick="removeItem('pc_campaigns',${i})">Excluir</button></div>`).join(""):'<div class="empty">Nenhuma campanha criada ainda.</div>';
+  characterList.innerHTML=characters.length?characters.map((c,i)=>`<div class="character"><h3>${escapeHTML(c.name)}</h3><p>${escapeHTML(c.race)} · ${escapeHTML(c.classe)} · Nível ${escapeHTML(c.level)}</p><p>${escapeHTML(c.edition)} · ${escapeHTML(c.background||"Sem antecedente")}</p><p>${escapeHTML(c.story||"Sem história registrada.")}</p><button class="btn btn-outline" onclick="removeItem('pc_characters',${i})">Excluir</button></div>`).join(""):'<div class="empty">Sua biblioteca de heróis está vazia.</div>';
+  journalList.innerHTML=journal.length?journal.map((j,i)=>`<div class="character"><h3>${escapeHTML(j.title)}</h3><small>${escapeHTML(j.date)}</small><p>${escapeHTML(j.text)}</p><button class="btn btn-outline" onclick="removeItem('pc_journal',${i})">Excluir</button></div>`).join(""):'<div class="empty">Nenhum acontecimento registrado.</div>';
+}
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+render();
+</script>
+</body>
+</html>
