@@ -343,9 +343,14 @@ footer{
   <button class="nav" data-page="mestre">♜ <span>Mestre de IA</span></button>
   <button class="nav" data-page="diario">▤ <span>Diário de aventuras</span></button>
 
-  <div class="sidebar-bottom">
-    <small>PRIMEIRA CENTELHA<br>Um mundo de possibilidades.<br>Versão inicial 0.1</small>
-  </div>
+
+<div class="sidebar-bottom">
+  <button id="auth-logout" class="nav" type="button">
+    ↪ <span>Sair da conta</span>
+  </button>
+
+  <small>PRIMEIRA CENTELHA<br>Um mundo de possibilidades.<br>Versão inicial 0.1</small>
+</div>
 </aside>
 
 <main>
@@ -987,6 +992,28 @@ console.log("Primeira Centelha: conexão Supabase inicializada!");
 
   // INICIAR VERIFICACAO
   checkAuthSession();
+  
+  // ENCERRAR SESSAO
+  document.getElementById("auth-logout").addEventListener("click", async () => {
+    const logoutButton = document.getElementById("auth-logout");
+
+    logoutButton.disabled = true;
+
+    const { error } = await supabaseClient.auth.signOut();
+
+    logoutButton.disabled = false;
+
+    if (error) {
+      alert("Não foi possível sair: " + error.message);
+      return;
+    }
+
+    authScreen.style.display = "flex";
+    authEmail.value = "";
+    authPassword.value = "";
+    showAuthMessage("Você saiu da sua conta.");
+  });
+
 </script>
 </body>
 </html>
