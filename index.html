@@ -19,17 +19,6 @@
 }
 *{box-sizing:border-box}
 body{
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script>
-  const SUPABASE_URL = "https://enmnykrbbmobvnrqvbwu.supabase.co";
-
-  const SUPABASE_ANON_KEY = "sb_publishable_nieMDIUqrkwmfzPtwOk3jA_f4QLjjwq";
-
-  const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY
-  );
 
   console.log("Primeira Centelha: conexão Supabase inicializada!");
 </script>
@@ -354,5 +343,21 @@ function escapeHTML(value){
 }
 render();
 </script>
+  
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  const SUPABASE_URL = "https://enmnykrbbmobvnrqvbwu.supabase.co";
+
+  const SUPABASE_ANON_KEY = "COLE_SUA_PUBLISHABLE_KEY_AQUI";
+
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+  );
+
+  console.log("Primeira Centelha: conexão Supabase inicializada!");
+</script>
+
 </body>
 </html>
