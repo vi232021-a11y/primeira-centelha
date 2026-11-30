@@ -818,6 +818,32 @@ console.log("Primeira Centelha: conexão Supabase inicializada!");
 </div>
 
 <style>
+  <p class="auth-footer">
+  Sua jornada começa com uma nova conta.
+</p>
+</div>
+</div>
+
+<style>
+/* CSS que já estava aqui */
+
+/* AJUSTE DO BOTAO SAIR EM DISPOSITIVOS MOVEIS */
+@media (max-width: 768px) {
+  .sidebar-bottom {
+    display: block !important;
+    visibility: visible !important;
+    width: 100%;
+  }
+
+  #auth-logout {
+    display: flex !important;
+    visibility: visible !important;
+    width: 100%;
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+}
+</style>
 .auth-overlay {
   position: fixed;
   inset: 0;
