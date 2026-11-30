@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -21,296 +20,91 @@
 }
 
 *{box-sizing:border-box}
-
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Inter,Arial,sans-serif;
-  min-height:100vh;
-}
-
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;min-height:100vh}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
-
+button:disabled{opacity:.6;cursor:wait}
 .layout{display:flex;min-height:100vh}
-
-.sidebar{
-  width:255px;
-  background:#191a15;
-  border-right:1px solid var(--line);
-  padding:25px 16px;
-  flex-shrink:0;
-}
-
+.sidebar{width:255px;background:#191a15;border-right:1px solid var(--line);padding:25px 16px;flex-shrink:0}
 .brand{text-align:center;padding:10px 5px 28px}
 .brand .symbol{font-size:35px;color:var(--gold)}
-.brand h1{
-  font-family:Cinzel,serif;
-  color:var(--gold2);
-  font-size:21px;
-  letter-spacing:2px;
-  margin:8px 0;
-}
+.brand h1{font-family:Cinzel,serif;color:var(--gold2);font-size:21px;letter-spacing:2px;margin:8px 0}
 .brand p{font-size:10px;letter-spacing:3px;color:var(--muted)}
-
-.menu-label{
-  font-size:10px;
-  color:#777363;
-  letter-spacing:2px;
-  margin:22px 12px 9px;
-}
-
-.nav{
-  width:100%;
-  display:flex;
-  gap:12px;
-  align-items:center;
-  background:transparent;
-  color:#c8c0ad;
-  border:0;
-  padding:13px 12px;
-  border-radius:7px;
-  text-align:left;
-  margin:3px 0;
-}
-
+.menu-label{font-size:10px;color:#777363;letter-spacing:2px;margin:22px 12px 9px}
+.nav{width:100%;display:flex;gap:12px;align-items:center;background:transparent;color:#c8c0ad;border:0;padding:13px 12px;border-radius:7px;text-align:left;margin:3px 0}
 .nav:hover,.nav.active{background:#302c22;color:var(--gold2)}
 .nav .ico{width:23px;text-align:center;font-size:17px}
-
-.sidebar-bottom{
-  margin-top:35px;
-  border-top:1px solid var(--line);
-  padding:18px 10px;
-}
-
+.sidebar-bottom{margin-top:35px;border-top:1px solid var(--line);padding:18px 10px}
 .sidebar-bottom small{color:var(--muted);line-height:1.8}
-
-main{
-  flex:1;
-  min-width:0;
-  padding:28px 4%;
-  max-width:1500px;
-  margin:auto;
-}
-
-.topbar{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-bottom:28px;
-  gap:15px;
-}
-
+main{flex:1;min-width:0;padding:28px 4%;max-width:1500px;margin:auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;gap:15px}
 .topbar small{color:var(--muted)}
 .top-actions{display:flex;align-items:center;gap:10px}
-
-.avatar{
-  background:#393326;
-  border:1px solid var(--gold);
-  color:var(--gold2);
-  width:38px;
-  height:38px;
-  border-radius:50%;
-  display:grid;
-  place-items:center;
-  font-family:Cinzel,serif;
-}
-
+.avatar{background:#393326;border:1px solid var(--gold);color:var(--gold2);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:Cinzel,serif}
 h2,h3{font-family:Cinzel,serif;font-weight:600}
 h2{font-size:26px;margin:0 0 8px;color:var(--gold2)}
 h3{font-size:17px}
-
 .subtitle{color:var(--muted);font-size:13px;margin-bottom:25px}
-
-.hero{
-  border:1px solid #665333;
-  border-radius:12px;
-  padding:35px;
-  background:linear-gradient(110deg,#29251c,#1b1b17 70%);
-  position:relative;
-  overflow:hidden;
-  margin-bottom:25px;
-}
-
-.hero:after{
-  content:"✦";
-  position:absolute;
-  right:7%;
-  top:15%;
-  font-size:130px;
-  color:#c6a15b12;
-}
-
+.hero{border:1px solid #665333;border-radius:12px;padding:35px;background:linear-gradient(110deg,#29251c,#1b1b17 70%);position:relative;overflow:hidden;margin-bottom:25px}
+.hero:after{content:"✦";position:absolute;right:7%;top:15%;font-size:130px;color:#c6a15b12}
 .hero h2{font-size:30px;max-width:650px}
 .hero p{color:#c7beaa;max-width:570px;line-height:1.7;font-size:14px}
-
-.btn{
-  border:1px solid var(--gold);
-  background:var(--gold);
-  color:#211c12;
-  padding:11px 17px;
-  border-radius:6px;
-  font-weight:700;
-  font-size:12px;
-}
-
+.btn{border:1px solid var(--gold);background:var(--gold);color:#211c12;padding:11px 17px;border-radius:6px;font-weight:700;font-size:12px}
 .btn:hover{background:var(--gold2)}
 .btn-outline{background:transparent;color:var(--gold2)}
 .btn-outline:hover{background:#332d20}
-
-.stats{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:15px;
-  margin-bottom:25px;
-}
-
-.stat,.card{
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:9px;
-  padding:20px;
-}
-
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:25px}
+.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:20px}
 .stat small{color:var(--muted);font-size:11px}
-
-.stat strong{
-  display:block;
-  font-family:Cinzel,serif;
-  color:var(--gold2);
-  font-size:27px;
-  margin-top:9px;
-}
-
-.section-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  margin-bottom:13px;
-}
-
+.stat strong{display:block;font-family:Cinzel,serif;color:var(--gold2);font-size:27px;margin-top:9px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
 .section-head h3{margin:0}
-
-.cards{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:15px;
-}
-
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .card{min-height:130px}
 .card h3{color:var(--gold2);margin:0 0 9px}
 .card p{font-size:12px;color:var(--muted);line-height:1.6}
-
-.tag{
-  font-size:10px;
-  color:var(--gold2);
-  border:1px solid #675431;
-  padding:5px 8px;
-  border-radius:20px;
-}
-
-.card-footer{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-top:18px;
-}
-
+.tag{font-size:10px;color:var(--gold2);border:1px solid #675431;padding:5px 8px;border-radius:20px}
+.card-footer{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
 .page{display:none}
 .page.active{display:block}
-
-.form-grid{
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:15px;
-}
-
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
 .field{display:flex;flex-direction:column;gap:7px}
 .field label{font-size:12px;color:var(--gold2)}
-
-.field input,.field select,.field textarea{
-  background:#11120f;
-  border:1px solid var(--line);
-  color:var(--text);
-  padding:12px;
-  border-radius:6px;
-  width:100%;
-}
-
+.field input,.field select,.field textarea{background:#11120f;border:1px solid var(--line);color:var(--text);padding:12px;border-radius:6px;width:100%}
 .field textarea{min-height:90px;resize:vertical}
-
 .form-actions{display:flex;gap:10px;margin-top:20px}
-
-.character,.campaign{
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:8px;
-  padding:18px;
-  margin-bottom:12px;
-}
-
+.character,.campaign{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:12px}
 .character h3,.campaign h3{color:var(--gold2);margin:0 0 8px}
 .character p,.campaign p{font-size:12px;color:var(--muted)}
-
-.dice-grid{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:12px;
-}
-
-.die{
-  background:#28271f;
-  border:1px solid #675431;
-  color:var(--gold2);
-  padding:22px 8px;
-  border-radius:8px;
-  font-family:Cinzel,serif;
-  font-size:23px;
-}
-
+.dice-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.die{background:#28271f;border:1px solid #675431;color:var(--gold2);padding:22px 8px;border-radius:8px;font-family:Cinzel,serif;font-size:23px}
 .die:hover{background:#393225}
+.result{margin-top:20px;padding:25px;background:#29251c;border:1px solid var(--gold);border-radius:9px;text-align:center}
+.result strong{font-size:38px;color:var(--gold2);font-family:Cinzel,serif}
+.empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:8px}
+.status-message{font-size:12px;color:var(--gold2);margin-top:12px;min-height:18px}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:#777363;font-size:10px;text-align:center}
 
-.result{
-  margin-top:20px;
-  padding:25px;
-  background:#29251c;
-  border:1px solid var(--gold);
-  border-radius:9px;
-  text-align:center;
-}
-
-.result strong{
-  font-size:38px;
-  color:var(--gold2);
-  font-family:Cinzel,serif;
-}
-
-.empty{
-  padding:30px;
-  text-align:center;
-  color:var(--muted);
-  border:1px dashed var(--line);
-  border-radius:8px;
-}
-
-footer{
-  margin-top:40px;
-  padding-top:18px;
-  border-top:1px solid var(--line);
-  color:#777363;
-  font-size:10px;
-  text-align:center;
-}
+/* Tela de autenticação */
+.auth-overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.96);display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-panel{width:100%;max-width:390px;padding:30px;background:#171610;border:1px solid #a88743;border-radius:12px;color:#e8dfc8;box-sizing:border-box}
+.auth-panel h2{color:#c5a45d;text-align:center}
+.auth-subtitle,.auth-footer{text-align:center;color:#a9a18f}
+.auth-panel label{display:block;margin-top:16px;font-size:13px}
+.auth-panel input{width:100%;padding:12px;margin-top:6px;box-sizing:border-box;background:#25231c;border:1px solid #514832;color:white;border-radius:6px}
+.auth-panel button{width:100%;padding:12px;margin-top:14px;cursor:pointer;background:#a88743;color:#171610;border:0;border-radius:6px;font-weight:bold}
+#auth-message{margin-top:14px;color:#d8bd79;text-align:center;font-size:12px;min-height:18px}
 
 @media(max-width:750px){
   .layout{display:block}
   .sidebar{width:100%;padding:12px}
   .brand{padding:5px}
   .brand h1{font-size:17px}
-  .menu-label,.sidebar-bottom{display:none}
+  .menu-label{display:none}
   .nav{display:inline-flex;width:auto;padding:9px;font-size:11px}
+  .sidebar-bottom{display:block;margin-top:12px;padding:12px 5px}
+  .sidebar-bottom small{display:none}
+  #auth-logout{display:flex;width:100%;justify-content:center;margin:0 0 4px}
   main{padding:20px 15px}
   .hero{padding:23px}
   .hero h2{font-size:23px}
@@ -323,9 +117,7 @@ footer{
 </head>
 
 <body>
-
 <div class="layout">
-
 <aside class="sidebar">
   <div class="brand">
     <div class="symbol">✦</div>
@@ -343,23 +135,18 @@ footer{
   <button class="nav" data-page="mestre">♜ <span>Mestre de IA</span></button>
   <button class="nav" data-page="diario">▤ <span>Diário de aventuras</span></button>
 
-
-<div class="sidebar-bottom">
-  <button id="auth-logout" class="nav" type="button">
-    ↪ <span>Sair da conta</span>
-  </button>
-
-  <small>PRIMEIRA CENTELHA<br>Um mundo de possibilidades.<br>Versão inicial 0.1</small>
-</div>
+  <div class="sidebar-bottom">
+    <button id="auth-logout" class="nav" type="button">↪ <span>Sair da conta</span></button>
+    <small>PRIMEIRA CENTELHA<br>Um mundo de possibilidades.<br>Versão inicial 0.1</small>
+  </div>
 </aside>
 
 <main>
-
   <div class="topbar">
     <div><small>O SEU REFÚGIO DE AVENTURAS</small></div>
     <div class="top-actions">
       <span class="tag">D&D 5ª Edição</span>
-      <div class="avatar">M</div>
+      <div class="avatar" id="user-avatar">M</div>
     </div>
   </div>
 
@@ -371,192 +158,65 @@ footer{
       <button class="btn" onclick="showPage('personagens')">✦ Criar personagem</button>
       <button class="btn btn-outline" onclick="showPage('campanhas')">Ver campanhas</button>
     </div>
-
     <div class="stats">
       <div class="stat"><small>CAMPANHAS CRIADAS</small><strong id="totalCampaigns">0</strong></div>
       <div class="stat"><small>PERSONAGENS</small><strong id="totalCharacters">0</strong></div>
       <div class="stat"><small>AVENTURAS REGISTRADAS</small><strong id="totalJournal">0</strong></div>
     </div>
-
     <div class="section-head"><h3>Primeiros passos</h3></div>
-
     <div class="cards">
-      <div class="card">
-        <h3>⚔ Criar uma campanha</h3>
-        <p>Construa um mundo, defina as regras e prepare uma aventura.</p>
-        <button class="btn btn-outline" onclick="showPage('campanhas')">Acessar</button>
-      </div>
-
-      <div class="card">
-        <h3>♙ Forjar um herói</h3>
-        <p>Crie seu personagem e prepare sua ficha para a jornada.</p>
-        <button class="btn btn-outline" onclick="showPage('personagens')">Acessar</button>
-      </div>
-
-      <div class="card">
-        <h3>✧ Rolar os dados</h3>
-        <p>Faça testes e deixe a sorte decidir os próximos acontecimentos.</p>
-        <button class="btn btn-outline" onclick="showPage('dados')">Acessar</button>
-      </div>
-
-      <div class="card">
-        <h3>♜ Conhecer o Mestre</h3>
-        <p>Em breve, uma inteligência artificial conduzirá suas aventuras.</p>
-        <button class="btn btn-outline" onclick="showPage('mestre')">Acessar</button>
-      </div>
+      <div class="card"><h3>⚔ Criar uma campanha</h3><p>Construa um mundo, defina as regras e prepare uma aventura.</p><button class="btn btn-outline" onclick="showPage('campanhas')">Acessar</button></div>
+      <div class="card"><h3>♙ Forjar um herói</h3><p>Crie seu personagem e prepare sua ficha para a jornada.</p><button class="btn btn-outline" onclick="showPage('personagens')">Acessar</button></div>
+      <div class="card"><h3>✧ Rolar os dados</h3><p>Faça testes e deixe a sorte decidir os próximos acontecimentos.</p><button class="btn btn-outline" onclick="showPage('dados')">Acessar</button></div>
+      <div class="card"><h3>♜ Conhecer o Mestre</h3><p>Em breve, uma inteligência artificial conduzirá suas aventuras.</p><button class="btn btn-outline" onclick="showPage('mestre')">Acessar</button></div>
     </div>
   </section>
 
   <section class="page" id="campanhas">
     <h2>Campanhas</h2>
     <p class="subtitle">Suas histórias, seus mundos e suas jornadas.</p>
-
     <div class="card">
       <h3>Nova campanha</h3>
-
       <div class="form-grid">
-        <div class="field">
-          <label>Nome da campanha</label>
-          <input id="campName" placeholder="Ex.: As Cinzas de Valdoria">
-        </div>
-
-        <div class="field">
-          <label>Versão das regras</label>
-          <select id="campEdition">
-            <option>D&D 5e - 2014</option>
-            <option>D&D 5e - 2024</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label>Nível inicial</label>
-          <select id="campLevel">
-            <option>1</option>
-            <option>2</option>
-            <option>3</option>
-            <option>5</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label>Ambientação</label>
-          <input id="campWorld" placeholder="Ex.: Fantasia medieval">
-        </div>
+        <div class="field"><label for="campName">Nome da campanha</label><input id="campName" placeholder="Ex.: As Cinzas de Valdoria"></div>
+        <div class="field"><label for="campEdition">Versão das regras</label><select id="campEdition"><option>D&D 5e - 2014</option><option>D&D 5e - 2024</option></select></div>
+        <div class="field"><label for="campLevel">Nível inicial</label><select id="campLevel"><option>1</option><option>2</option><option>3</option><option>5</option></select></div>
+        <div class="field"><label for="campWorld">Ambientação</label><input id="campWorld" placeholder="Ex.: Fantasia medieval"></div>
       </div>
-
-      <div class="field" style="margin-top:14px">
-        <label>Descrição</label>
-        <textarea id="campDesc" placeholder="Conte um pouco sobre sua aventura..."></textarea>
-      </div>
-
-      <div class="form-actions">
-        <button class="btn" onclick="addCampaign()">Criar campanha</button>
-      </div>
+      <div class="field" style="margin-top:14px"><label for="campDesc">Descrição</label><textarea id="campDesc" placeholder="Conte um pouco sobre sua aventura..."></textarea></div>
+      <div class="form-actions"><button class="btn" id="create-campaign-button" type="button" onclick="addCampaign()">Criar campanha</button></div>
+      <div id="campaign-message" class="status-message" role="status"></div>
     </div>
-
-    <div class="section-head" style="margin-top:25px">
-      <h3>Suas campanhas</h3>
-    </div>
-    <div id="campaignList"></div>
+    <div class="section-head" style="margin-top:25px"><h3>Suas campanhas</h3></div>
+    <div id="campaignList"><div class="empty">Carregando campanhas...</div></div>
   </section>
-
   <section class="page" id="personagens">
     <h2>Personagens</h2>
     <p class="subtitle">Heróis que escreverão a história.</p>
-
     <div class="card">
       <h3>Forjar novo personagem</h3>
       <p>Esta é a primeira versão da ficha. A criação assistida por IA será integrada posteriormente.</p>
-
       <div class="form-grid">
-        <div class="field">
-          <label>Nome do personagem</label>
-          <input id="charName" placeholder="Nome do herói">
-        </div>
-
-        <div class="field">
-          <label>Raça / Espécie</label>
-          <select id="charRace">
-            <option>Humano</option>
-            <option>Elfo</option>
-            <option>Anão</option>
-            <option>Halfling</option>
-            <option>Draconato</option>
-            <option>Gnomo</option>
-            <option>Meio-elfo</option>
-            <option>Meio-orc</option>
-            <option>Tiefling</option>
-            <option>Outra</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label>Classe</label>
-          <select id="charClass">
-            <option>Guerreiro</option>
-            <option>Mago</option>
-            <option>Ladino</option>
-            <option>Clérigo</option>
-            <option>Paladino</option>
-            <option>Patrulheiro</option>
-            <option>Bárbaro</option>
-            <option>Bardo</option>
-            <option>Druida</option>
-            <option>Monge</option>
-            <option>Bruxo</option>
-            <option>Feiticeiro</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label>Versão das regras</label>
-          <select id="charEdition">
-            <option>D&D 5e - 2014</option>
-            <option>D&D 5e - 2024</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label>Nível</label>
-          <select id="charLevel">
-            <option>1</option>
-            <option>2</option>
-            <option>3</option>
-            <option>4</option>
-            <option>5</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label>Antecedente</label>
-          <input id="charBackground" placeholder="Ex.: Soldado, sábio...">
-        </div>
+        <div class="field"><label for="charName">Nome do personagem</label><input id="charName" placeholder="Nome do herói"></div>
+        <div class="field"><label for="charRace">Raça / Espécie</label><select id="charRace"><option>Humano</option><option>Elfo</option><option>Anão</option><option>Halfling</option><option>Draconato</option><option>Gnomo</option><option>Meio-elfo</option><option>Meio-orc</option><option>Tiefling</option><option>Outra</option></select></div>
+        <div class="field"><label for="charClass">Classe</label><select id="charClass"><option>Guerreiro</option><option>Mago</option><option>Ladino</option><option>Clérigo</option><option>Paladino</option><option>Patrulheiro</option><option>Bárbaro</option><option>Bardo</option><option>Druida</option><option>Monge</option><option>Bruxo</option><option>Feiticeiro</option></select></div>
+        <div class="field"><label for="charEdition">Versão das regras</label><select id="charEdition"><option>D&D 5e - 2014</option><option>D&D 5e - 2024</option></select></div>
+        <div class="field"><label for="charLevel">Nível</label><select id="charLevel"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+        <div class="field"><label for="charBackground">Antecedente</label><input id="charBackground" placeholder="Ex.: Soldado, sábio..."></div>
       </div>
-
-      <div class="field" style="margin-top:14px">
-        <label>História e personalidade</label>
-        <textarea id="charStory" placeholder="Quem é seu personagem? De onde veio? O que procura?"></textarea>
-      </div>
-
-      <div class="form-actions">
-        <button class="btn" onclick="addCharacter()">Salvar personagem</button>
-      </div>
+      <div class="field" style="margin-top:14px"><label for="charStory">História e personalidade</label><textarea id="charStory" placeholder="Quem é seu personagem? De onde veio? O que procura?"></textarea></div>
+      <div class="form-actions"><button class="btn" onclick="addCharacter()">Salvar personagem</button></div>
     </div>
-
-    <div class="section-head" style="margin-top:25px">
-      <h3>Biblioteca de heróis</h3>
-    </div>
+    <div class="section-head" style="margin-top:25px"><h3>Biblioteca de heróis</h3></div>
     <div id="characterList"></div>
   </section>
 
   <section class="page" id="dados">
     <h2>Dados e testes</h2>
     <p class="subtitle">Que os dados decidam seu destino.</p>
-
     <div class="card">
       <h3>Rolagem de dados</h3>
       <p>Selecione o dado que deseja rolar.</p>
-
       <div class="dice-grid">
         <button class="die" onclick="roll(4)">D4</button>
         <button class="die" onclick="roll(6)">D6</button>
@@ -567,10 +227,8 @@ footer{
         <button class="die" onclick="roll(100)">D100</button>
         <button class="die" onclick="roll(20,true)">D20 Vantagem</button>
       </div>
-
       <div class="result">
-        <small>RESULTADO DA ROLAGEM</small>
-        <br>
+        <small>RESULTADO DA ROLAGEM</small><br>
         <strong id="diceResult">—</strong>
         <p id="diceDetail">Aguardando sua rolagem...</p>
       </div>
@@ -580,14 +238,12 @@ footer{
   <section class="page" id="mestre">
     <h2>O Mestre de IA</h2>
     <p class="subtitle">A inteligência por trás das suas aventuras.</p>
-
     <div class="hero">
       <div style="font-size:35px">♜ ✧</div>
       <h2>O Mestre está sendo preparado.</h2>
       <p>Em breve, você poderá conversar com um narrador inteligente, que conduzirá aventuras, interpretará personagens, administrará combates e acompanhará as decisões dos jogadores.</p>
       <span class="tag">Integração de IA — próxima etapa</span>
     </div>
-
     <div class="card">
       <h3>O que estamos preparando</h3>
       <p>• Narrativa dinâmica e interativa.</p>
@@ -601,469 +257,446 @@ footer{
   <section class="page" id="diario">
     <h2>Diário de aventuras</h2>
     <p class="subtitle">As memórias de cada jornada.</p>
-
     <div class="card">
       <h3>Registrar acontecimento</h3>
-
       <div class="field">
-        <label>Título</label>
+        <label for="journalTitle">Título</label>
         <input id="journalTitle" placeholder="Ex.: O primeiro encontro">
       </div>
-
       <div class="field" style="margin-top:12px">
-        <label>Relato</label>
+        <label for="journalText">Relato</label>
         <textarea id="journalText" placeholder="O que aconteceu na aventura?"></textarea>
       </div>
-
       <button class="btn" style="margin-top:15px" onclick="addJournal()">Salvar registro</button>
     </div>
-
-    <div class="section-head" style="margin-top:25px">
-      <h3>Registros</h3>
-    </div>
+    <div class="section-head" style="margin-top:25px"><h3>Registros</h3></div>
     <div id="journalList"></div>
   </section>
 
   <footer>PRIMEIRA CENTELHA · UM MUNDO DE POSSIBILIDADES · VERSÃO 0.1</footer>
-
 </main>
 </div>
 
-<!-- FUNCIONALIDADES ORIGINAIS DO SITE -->
-<script>
-const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
-const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
-
-function showPage(id){
-  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-  document.getElementById(id).classList.add("active");
-  document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
-  window.scrollTo(0,0);
-}
-
-document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
-
-function addCampaign(){
-  const name=document.getElementById("campName").value.trim();
-  if(!name)return alert("Informe o nome da campanha.");
-
-  const data=getData("pc_campaigns");
-  data.push({
-    name,
-    edition:campEdition.value,
-    level:campLevel.value,
-    world:campWorld.value,
-    desc:campDesc.value
-  });
-
-  saveData("pc_campaigns",data);
-  ["campName","campWorld","campDesc"].forEach(id=>document.getElementById(id).value="");
-  render();
-}
-
-function addCharacter(){
-  const name=document.getElementById("charName").value.trim();
-  if(!name)return alert("Informe o nome do personagem.");
-
-  const data=getData("pc_characters");
-  data.push({
-    name,
-    race:charRace.value,
-    classe:charClass.value,
-    edition:charEdition.value,
-    level:charLevel.value,
-    background:charBackground.value,
-    story:charStory.value
-  });
-
-  saveData("pc_characters",data);
-  ["charName","charBackground","charStory"].forEach(id=>document.getElementById(id).value="");
-  render();
-}
-
-function addJournal(){
-  const title=journalTitle.value.trim();
-  const text=journalText.value.trim();
-
-  if(!title||!text)return alert("Preencha o título e o relato.");
-
-  const data=getData("pc_journal");
-  data.unshift({
-    title,
-    text,
-    date:new Date().toLocaleDateString("pt-BR")
-  });
-
-  saveData("pc_journal",data);
-  journalTitle.value="";
-  journalText.value="";
-  render();
-}
-
-function removeItem(key,index){
-  const data=getData(key);
-  data.splice(index,1);
-  saveData(key,data);
-  render();
-}
-
-function roll(sides,advantage=false){
-  const a=Math.floor(Math.random()*sides)+1;
-  const b=advantage?Math.floor(Math.random()*sides)+1:null;
-  const result=advantage?Math.max(a,b):a;
-
-  diceResult.textContent=result;
-  diceDetail.textContent=advantage
-    ?`Resultados: ${a} e ${b}. Maior resultado considerado.`
-    :`Resultado de 1d${sides}.`;
-}
-
-function render(){
-  const campaigns=getData("pc_campaigns");
-  const characters=getData("pc_characters");
-  const journal=getData("pc_journal");
-
-  totalCampaigns.textContent=campaigns.length;
-  totalCharacters.textContent=characters.length;
-  totalJournal.textContent=journal.length;
-
-  campaignList.innerHTML=campaigns.length
-    ?campaigns.map((c,i)=>`
-      <div class="campaign">
-        <h3>${escapeHTML(c.name)}</h3>
-        <p>${escapeHTML(c.edition)} · Nível ${escapeHTML(c.level)} · ${escapeHTML(c.world||"Fantasia medieval")}</p>
-        <p>${escapeHTML(c.desc||"Sem descrição.")}</p>
-        <button class="btn btn-outline" onclick="removeItem('pc_campaigns',${i})">Excluir</button>
-      </div>
-    `).join("")
-    :'<div class="empty">Nenhuma campanha criada ainda.</div>';
-
-  characterList.innerHTML=characters.length
-    ?characters.map((c,i)=>`
-      <div class="character">
-        <h3>${escapeHTML(c.name)}</h3>
-        <p>${escapeHTML(c.race)} · ${escapeHTML(c.classe)} · Nível ${escapeHTML(c.level)}</p>
-        <p>${escapeHTML(c.edition)} · ${escapeHTML(c.background||"Sem antecedente")}</p>
-        <p>${escapeHTML(c.story||"Sem história registrada.")}</p>
-        <button class="btn btn-outline" onclick="removeItem('pc_characters',${i})">Excluir</button>
-      </div>
-    `).join("")
-    :'<div class="empty">Sua biblioteca de heróis está vazia.</div>';
-
-  journalList.innerHTML=journal.length
-    ?journal.map((j,i)=>`
-      <div class="character">
-        <h3>${escapeHTML(j.title)}</h3>
-        <small>${escapeHTML(j.date)}</small>
-        <p>${escapeHTML(j.text)}</p>
-        <button class="btn btn-outline" onclick="removeItem('pc_journal',${i})">Excluir</button>
-      </div>
-    `).join("")
-    :'<div class="empty">Nenhum acontecimento registrado.</div>';
-}
-
-function escapeHTML(value){
-  return String(value??"").replace(/[&<>"']/g,c=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  }[c]));
-}
-
-render();
-</script>
-
-<!-- BIBLIOTECA DO SUPABASE -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<!-- INICIALIZACAO DO SUPABASE -->
-<script>
-const SUPABASE_URL = "https://enmnykrbbmobvnrqvbwu.supabase.co";
-
-const SUPABASE_ANON_KEY = "sb_publishable_nieMDIUqrkwmfzPtwOk3jA_f4QLjjwq";
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
-);
-
-console.log("Primeira Centelha: conexão Supabase inicializada!");
-</script>
-
-</body>
-  
-<!-- SISTEMA DE AUTENTICACAO -->
+<!-- O painel de autenticação fica fora do layout principal -->
 <div id="auth-screen" class="auth-overlay" style="display:none;">
   <div class="auth-panel">
     <h2>Primeira Centelha</h2>
     <p class="auth-subtitle">Entre para iniciar sua aventura.</p>
-
     <div id="auth-message" role="status"></div>
-
     <label for="auth-email">E-mail</label>
-    <input id="auth-email" type="email" placeholder="seu@email.com">
-
+    <input id="auth-email" type="email" autocomplete="email" placeholder="seu@email.com">
     <label for="auth-password">Senha</label>
-    <input id="auth-password" type="password" placeholder="Sua senha">
-
+    <input id="auth-password" type="password" autocomplete="current-password" placeholder="Sua senha">
     <button id="auth-login" type="button">Entrar</button>
     <button id="auth-register" type="button">Criar conta</button>
-
-    <p class="auth-footer">
-      Sua jornada começa com uma nova conta.
-    </p>
+    <p class="auth-footer">Sua jornada começa com uma nova conta.</p>
   </div>
 </div>
 
-<style>
-  <p class="auth-footer">
-  Sua jornada começa com uma nova conta.
-</p>
-</div>
-</div>
-
-<style>
-/* CSS que já estava aqui */
-
-/* AJUSTE DO BOTAO SAIR EM DISPOSITIVOS MOVEIS */
-@media (max-width: 768px) {
-  .sidebar-bottom {
-    display: block !important;
-    visibility: visible !important;
-    width: 100%;
-  }
-
-  #auth-logout {
-    display: flex !important;
-    visibility: visible !important;
-    width: 100%;
-    margin-bottom: 12px;
-    font-size: 14px;
-  }
-}
-
-</style>
-
-<style>
-.auth-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: rgba(0,0,0,.96);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
-.auth-panel {
-  width: 100%;
-  max-width: 390px;
-  padding: 30px;
-  background: #171610;
-  border: 1px solid #a88743;
-  border-radius: 12px;
-  color: #e8dfc8;
-  box-sizing: border-box;
-}
-
-.auth-panel h2 {
-  color: #c5a45d;
-  text-align: center;
-}
-
-.auth-subtitle, .auth-footer {
-  text-align: center;
-  color: #a9a18f;
-}
-
-.auth-panel label {
-  display: block;
-  margin-top: 16px;
-}
-
-.auth-panel input {
-  width: 100%;
-  padding: 12px;
-  margin-top: 6px;
-  box-sizing: border-box;
-  background: #25231c;
-  border: 1px solid #514832;
-  color: white;
-  border-radius: 6px;
-}
-
-.auth-panel button {
-  width: 100%;
-  padding: 12px;
-  margin-top: 14px;
-  cursor: pointer;
-  background: #a88743;
-  color: #171610;
-  border: 0;
-  border-radius: 6px;
-  font-weight: bold;
-}
-
-#auth-message {
-  margin-top: 14px;
-  color: #d8bd79;
-  text-align: center;
-}
-
-/* AJUSTE DO BOTAO SAIR EM DISPOSITIVOS MOVEIS */
-@media (max-width: 768px) {
-  .sidebar-bottom {
-    display: block !important;
-    visibility: visible !important;
-    width: 100%;
-  }
-
-  #auth-logout {
-    display: flex !important;
-    visibility: visible !important;
-    width: 100%;
-    margin-bottom: 12px;
-    font-size: 14px;
-  }
-}
-</style>
-
-  
+<!-- Biblioteca e inicialização do Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  // ELEMENTOS DA TELA DE AUTENTICACAO
-  const authScreen = document.getElementById("auth-screen");
-  const authEmail = document.getElementById("auth-email");
-  const authPassword = document.getElementById("auth-password");
-  const authMessage = document.getElementById("auth-message");
+"use strict";
 
-  const loginButton = document.getElementById("auth-login");
-  const registerButton = document.getElementById("auth-register");
+/* CONFIGURAÇÃO DO SUPABASE */
+const SUPABASE_URL = "https://enmnykrbbmobvnrqvbwu.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_nieMDIUqrkwmfzPtwOk3jA_f4QLjjwq";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  // MOSTRAR MENSAGENS
-  function showAuthMessage(message) {
-    authMessage.textContent = message;
+/* ARMAZENAMENTO LOCAL: personagens e diário permanecem locais nesta etapa */
+const getData = (key) => JSON.parse(localStorage.getItem(key) || "[]");
+const saveData = (key, data) => localStorage.setItem(key, JSON.stringify(data));
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+
+function showPage(id) {
+  const page = document.getElementById(id);
+  if (!page) return;
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  page.classList.add("active");
+  document.querySelectorAll(".nav[data-page]").forEach(b => {
+    b.classList.toggle("active", b.dataset.page === id);
+  });
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll(".nav[data-page]").forEach(button => {
+  button.addEventListener("click", () => showPage(button.dataset.page));
+});
+
+/* CAMPANHAS: gravação e leitura no Supabase */
+let campaignsCache = [];
+
+function setCampaignMessage(message) {
+  document.getElementById("campaign-message").textContent = message || "";
+}
+
+async function loadCampaigns() {
+  const list = document.getElementById("campaignList");
+  list.innerHTML = '<div class="empty">Carregando campanhas...</div>';
+
+  const { data, error } = await supabaseClient
+    .from("campanhas")
+    .select("id,nome,descricao,sistema,versao_regras,nivel_inicial,mundo,criador_id,criada_em")
+    .order("criada_em", { ascending: false });
+
+  if (error) {
+    campaignsCache = [];
+    list.innerHTML = '<div class="empty">Não foi possível carregar as campanhas. Verifique a conexão e as permissões do Supabase.</div>';
+    document.getElementById("totalCampaigns").textContent = "0";
+    console.error("Erro ao carregar campanhas:", error);
+    return;
   }
 
-  // VERIFICAR SE JA EXISTE UMA SESSAO
-  async function checkAuthSession() {
-    const { data, error } = await supabaseClient.auth.getSession();
+  campaignsCache = data || [];
+  renderCampaigns();
+}
 
-    if (error) {
-      showAuthMessage("Não foi possível verificar o acesso.");
-      authScreen.style.display = "flex";
-      return;
-    }
+function renderCampaigns() {
+  const list = document.getElementById("campaignList");
+  document.getElementById("totalCampaigns").textContent = campaignsCache.length;
 
-    authScreen.style.display = data.session ? "none" : "flex";
+  if (!campaignsCache.length) {
+    list.innerHTML = '<div class="empty">Nenhuma campanha criada ainda.</div>';
+    return;
   }
 
-  // CADASTRAR NOVA CONTA
-  registerButton.addEventListener("click", async () => {
-    const email = authEmail.value.trim();
-    const password = authPassword.value;
+  list.innerHTML = campaignsCache.map(c => {
+    const edition = `${c.sistema || "D&D 5e"} - ${c.versao_regras || "2024"}`;
+    return `
+      <div class="campaign">
+        <h3>${escapeHTML(c.nome)}</h3>
+        <p>${escapeHTML(edition)} · Nível ${escapeHTML(c.nivel_inicial)} · ${escapeHTML(c.mundo || "Fantasia medieval")}</p>
+        <p>${escapeHTML(c.descricao || "Sem descrição.")}</p>
+        <button class="btn btn-outline" type="button" onclick="deleteCampaign('${escapeHTML(c.id)}')">Excluir</button>
+      </div>
+    `;
+  }).join("");
+}
+async function addCampaign() {
+  const name = document.getElementById("campName").value.trim();
+  const edition = document.getElementById("campEdition").value;
+  const level = Number(document.getElementById("campLevel").value);
+  const world = document.getElementById("campWorld").value.trim() || "Fantasia medieval";
+  const description = document.getElementById("campDesc").value.trim();
+  const button = document.getElementById("create-campaign-button");
 
-    if (!email || !password) {
-      showAuthMessage("Preencha o e-mail e a senha.");
-      return;
-    }
+  if (!name) {
+    setCampaignMessage("Informe o nome da campanha.");
+    document.getElementById("campName").focus();
+    return;
+  }
 
-    if (password.length < 6) {
-      showAuthMessage("A senha deve ter pelo menos 6 caracteres.");
-      return;
-    }
+  button.disabled = true;
+  setCampaignMessage("Salvando campanha...");
 
-    registerButton.disabled = true;
-    showAuthMessage("Criando sua conta...");
+  const { data: userData, error: userError } = await supabaseClient.auth.getUser();
 
-    const { data, error } = await supabaseClient.auth.signUp({
-      email: email,
-      password: password,
-      options: {
-        emailRedirectTo: window.location.origin + window.location.pathname
-      }
+  if (userError || !userData.user) {
+    button.disabled = false;
+    setCampaignMessage("Sua sessão não foi identificada. Entre novamente na sua conta.");
+    return;
+  }
+
+  const version = edition.includes("2014") ? "2014" : "2024";
+
+  const { error } = await supabaseClient
+    .from("campanhas")
+    .insert({
+      nome: name,
+      descricao: description,
+      sistema: "D&D 5e",
+      versao_regras: version,
+      nivel_inicial: level,
+      mundo: world,
+      criador_id: userData.user.id
     });
 
-    registerButton.disabled = false;
+  button.disabled = false;
 
-    if (error) {
-      showAuthMessage("Erro no cadastro: " + error.message);
-      return;
-    }
+  if (error) {
+    console.error("Erro ao criar campanha:", error);
+    setCampaignMessage("Erro ao salvar campanha: " + error.message);
+    return;
+  }
 
-    if (data.session) {
-      showAuthMessage("Conta criada com sucesso!");
-      authScreen.style.display = "none";
-    } else {
-      showAuthMessage(
-        "Cadastro realizado! Confira seu e-mail para confirmar a conta."
-      );
-    }
+  document.getElementById("campName").value = "";
+  document.getElementById("campWorld").value = "";
+  document.getElementById("campDesc").value = "";
+
+  setCampaignMessage("Campanha criada com sucesso!");
+  await loadCampaigns();
+}
+
+async function deleteCampaign(id) {
+  const campaign = campaignsCache.find(c => c.id === id);
+  if (!campaign) return;
+
+  if (!confirm(`Deseja realmente excluir a campanha "${campaign.nome}"?`)) return;
+
+  const { error } = await supabaseClient
+    .from("campanhas")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Erro ao excluir campanha:", error);
+    alert("Não foi possível excluir a campanha: " + error.message);
+    return;
+  }
+
+  setCampaignMessage("Campanha excluída.");
+  await loadCampaigns();
+}
+
+/* PERSONAGENS: permanecem no armazenamento local nesta etapa */
+function addCharacter() {
+  const name = document.getElementById("charName").value.trim();
+  if (!name) return alert("Informe o nome do personagem.");
+
+  const data = getData("pc_characters");
+
+  data.push({
+    name,
+    race: document.getElementById("charRace").value,
+    classe: document.getElementById("charClass").value,
+    edition: document.getElementById("charEdition").value,
+    level: document.getElementById("charLevel").value,
+    background: document.getElementById("charBackground").value,
+    story: document.getElementById("charStory").value
   });
 
-  // ENTRAR NA CONTA
-  loginButton.addEventListener("click", async () => {
-    const email = authEmail.value.trim();
-    const password = authPassword.value;
+  saveData("pc_characters", data);
 
-    if (!email || !password) {
-      showAuthMessage("Preencha o e-mail e a senha.");
-      return;
-    }
-
-    loginButton.disabled = true;
-    showAuthMessage("Verificando acesso...");
-
-    const { data, error } = await supabaseClient.auth.signInWithPassword({
-      email: email,
-      password: password
-    });
-
-    loginButton.disabled = false;
-
-    if (error) {
-      showAuthMessage("Não foi possível entrar: " + error.message);
-      return;
-    }
-
-    authScreen.style.display = "none";
-    showAuthMessage("");
+  ["charName", "charBackground", "charStory"].forEach(id => {
+    document.getElementById(id).value = "";
   });
 
-  // ATUALIZAR A TELA QUANDO O ESTADO DA CONTA MUDAR
-  supabaseClient.auth.onAuthStateChange((event, session) => {
-    authScreen.style.display = session ? "none" : "flex";
+  renderLocalData();
+}
+
+function addJournal() {
+  const title = document.getElementById("journalTitle").value.trim();
+  const text = document.getElementById("journalText").value.trim();
+
+  if (!title || !text) {
+    return alert("Preencha o título e o relato.");
+  }
+
+  const data = getData("pc_journal");
+  data.unshift({
+    title,
+    text,
+    date: new Date().toLocaleDateString("pt-BR")
   });
 
-  // INICIAR VERIFICACAO
-  checkAuthSession();
-  
-  // ENCERRAR SESSAO
-  document.getElementById("auth-logout").addEventListener("click", async () => {
-    const logoutButton = document.getElementById("auth-logout");
+  saveData("pc_journal", data);
 
-    logoutButton.disabled = true;
+  document.getElementById("journalTitle").value = "";
+  document.getElementById("journalText").value = "";
 
-    const { error } = await supabaseClient.auth.signOut();
+  renderLocalData();
+}
 
-    logoutButton.disabled = false;
+function removeItem(key, index) {
+  if (key === "pc_campaigns") {
+    alert("As campanhas agora são gerenciadas pelo Supabase.");
+    return;
+  }
 
-    if (error) {
-      alert("Não foi possível sair: " + error.message);
-      return;
-    }
+  const data = getData(key);
+  data.splice(index, 1);
+  saveData(key, data);
+  renderLocalData();
+}
 
+/* SISTEMA DE DADOS */
+function roll(sides, advantage = false) {
+  const a = Math.floor(Math.random() * sides) + 1;
+  const b = advantage ? Math.floor(Math.random() * sides) + 1 : null;
+  const result = advantage ? Math.max(a, b) : a;
+
+  document.getElementById("diceResult").textContent = result;
+
+  document.getElementById("diceDetail").textContent = advantage
+    ? `Resultados: ${a} e ${b}. Maior resultado considerado.`
+    : `Resultado de 1d${sides}.`;
+}
+
+/* ATUALIZA PERSONAGENS E DIÁRIO */
+function renderLocalData() {
+  const characters = getData("pc_characters");
+  const journal = getData("pc_journal");
+
+  document.getElementById("totalCharacters").textContent = characters.length;
+  document.getElementById("totalJournal").textContent = journal.length;
+
+  document.getElementById("characterList").innerHTML = characters.length
+    ? characters.map((c, i) => `
+      <div class="character">
+        <h3>${escapeHTML(c.name)}</h3>
+        <p>${escapeHTML(c.race)} · ${escapeHTML(c.classe)} · Nível ${escapeHTML(c.level)}</p>
+        <p>${escapeHTML(c.edition)} · ${escapeHTML(c.background || "Sem antecedente")}</p>
+        <p>${escapeHTML(c.story || "Sem história registrada.")}</p>
+        <button class="btn btn-outline" type="button" onclick="removeItem('pc_characters',${i})">Excluir</button>
+      </div>
+    `).join("")
+    : '<div class="empty">Sua biblioteca de heróis está vazia.</div>';
+
+  document.getElementById("journalList").innerHTML = journal.length
+    ? journal.map((j, i) => `
+      <div class="character">
+        <h3>${escapeHTML(j.title)}</h3>
+        <small>${escapeHTML(j.date)}</small>
+        <p>${escapeHTML(j.text)}</p>
+        <button class="btn btn-outline" type="button" onclick="removeItem('pc_journal',${i})">Excluir</button>
+      </div>
+    `).join("")
+    : '<div class="empty">Nenhum acontecimento registrado.</div>';
+}
+
+/* AUTENTICAÇÃO */
+const authScreen = document.getElementById("auth-screen");
+const authEmail = document.getElementById("auth-email");
+const authPassword = document.getElementById("auth-password");
+const authMessage = document.getElementById("auth-message");
+const loginButton = document.getElementById("auth-login");
+const registerButton = document.getElementById("auth-register");
+const logoutButton = document.getElementById("auth-logout");
+
+function showAuthMessage(message) {
+  authMessage.textContent = message || "";
+}
+
+async function checkAuthSession() {
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) {
+    showAuthMessage("Não foi possível verificar o acesso. Atualize a página.");
     authScreen.style.display = "flex";
-    authEmail.value = "";
-    authPassword.value = "";
-    showAuthMessage("Você saiu da sua conta.");
+    return;
+  }
+
+  if (data.session) {
+    authScreen.style.display = "none";
+    updateUserAvatar(data.session.user);
+    await loadCampaigns();
+  } else {
+    authScreen.style.display = "flex";
+    campaignsCache = [];
+    renderCampaigns();
+  }
+}
+
+function updateUserAvatar(user) {
+  const email = user && user.email ? user.email : "";
+  document.getElementById("user-avatar").textContent =
+    email ? email.charAt(0).toUpperCase() : "M";
+}
+
+registerButton.addEventListener("click", async () => {
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+
+  if (!email || !password) {
+    showAuthMessage("Preencha o e-mail e a senha.");
+    return;
+  }
+
+  if (password.length < 6) {
+    showAuthMessage("A senha deve ter pelo menos 6 caracteres.");
+    return;
+  }
+
+  registerButton.disabled = true;
+  showAuthMessage("Criando sua conta...");
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: window.location.origin + window.location.pathname
+    }
   });
 
-</script>
-</body>
-</html>
+  registerButton.disabled = false;
 
+  if (error) {
+    showAuthMessage("Erro no cadastro: " + error.message);
+    return;
+  }
+
+  if (data.session) {
+    showAuthMessage("Conta criada com sucesso!");
+    authScreen.style.display = "none";
+    updateUserAvatar(data.user);
+    await loadCampaigns();
+  } else {
+    showAuthMessage("Cadastro realizado! Confira seu e-mail para confirmar a conta.");
+  }
+});
+
+loginButton.addEventListener("click", async () => {
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+
+  if (!email || !password) {
+    showAuthMessage("Preencha o e-mail e a senha.");
+    return;
+  }
+
+  loginButton.disabled = true;
+  showAuthMessage("Verificando acesso...");
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  loginButton.disabled = false;
+
+  if (error) {
+    showAuthMessage("Não foi possível entrar: " + error.message);
+    return;
+  }
+
+  authScreen.style.display = "none";
+  showAuthMessage("");
+  updateUserAvatar(data.user);
+  await loadCampaigns();
+});
+
+logoutButton.addEventListener("click", async () => {
+  logoutButton.disabled = true;
+
+  const { error } = await supabaseClient.auth.signOut();
+
+  logoutButton.disabled = false;
+
+  if (error) {
+    alert("Não foi possível sair: " + error.message);
+    return;
+  }
+
+  campaignsCache = [];
+  renderCampaigns();
+
+  authEmail.value = "";
+  authPassword.value = "";
+
+  showAuthMessage("Você saiu da sua conta.");
+  authScreen.style.display = "flex";
+});
+
+/* INICIALIZAÇÃO */
+renderLocalData();
+checkAuthSession();
+
+console.log("Primeira Centelha: conexão Supabase inicializada!");
+</script>
 </body>
 </html>
