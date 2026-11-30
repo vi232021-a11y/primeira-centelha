@@ -788,4 +788,96 @@ console.log("Primeira Centelha: conexão Supabase inicializada!");
 </script>
 
 </body>
+  
+<!-- SISTEMA DE AUTENTICACAO -->
+<div id="auth-screen" class="auth-overlay" style="display:none;">
+  <div class="auth-panel">
+    <h2>Primeira Centelha</h2>
+    <p class="auth-subtitle">Entre para iniciar sua aventura.</p>
+
+    <div id="auth-message" role="status"></div>
+
+    <label for="auth-email">E-mail</label>
+    <input id="auth-email" type="email" placeholder="seu@email.com">
+
+    <label for="auth-password">Senha</label>
+    <input id="auth-password" type="password" placeholder="Sua senha">
+
+    <button id="auth-login" type="button">Entrar</button>
+    <button id="auth-register" type="button">Criar conta</button>
+
+    <p class="auth-footer">
+      Sua jornada começa com uma nova conta.
+    </p>
+  </div>
+</div>
+
+<style>
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0,0,0,.96);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.auth-panel {
+  width: 100%;
+  max-width: 390px;
+  padding: 30px;
+  background: #171610;
+  border: 1px solid #a88743;
+  border-radius: 12px;
+  color: #e8dfc8;
+  box-sizing: border-box;
+}
+
+.auth-panel h2 {
+  color: #c5a45d;
+  text-align: center;
+}
+
+.auth-subtitle, .auth-footer {
+  text-align: center;
+  color: #a9a18f;
+}
+
+.auth-panel label {
+  display: block;
+  margin-top: 16px;
+}
+
+.auth-panel input {
+  width: 100%;
+  padding: 12px;
+  margin-top: 6px;
+  box-sizing: border-box;
+  background: #25231c;
+  border: 1px solid #514832;
+  color: white;
+  border-radius: 6px;
+}
+
+.auth-panel button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 14px;
+  cursor: pointer;
+  background: #a88743;
+  color: #171610;
+  border: 0;
+  border-radius: 6px;
+  font-weight: bold;
+}
+
+#auth-message {
+  margin-top: 14px;
+  color: #d8bd79;
+  text-align: center;
+}
+</style>
+</body>
 </html>
