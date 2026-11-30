@@ -843,7 +843,10 @@ console.log("Primeira Centelha: conexão Supabase inicializada!");
     font-size: 14px;
   }
 }
+
 </style>
+
+<style>
 .auth-overlay {
   position: fixed;
   inset: 0;
@@ -909,7 +912,25 @@ console.log("Primeira Centelha: conexão Supabase inicializada!");
   color: #d8bd79;
   text-align: center;
 }
+
+/* AJUSTE DO BOTAO SAIR EM DISPOSITIVOS MOVEIS */
+@media (max-width: 768px) {
+  .sidebar-bottom {
+    display: block !important;
+    visibility: visible !important;
+    width: 100%;
+  }
+
+  #auth-logout {
+    display: flex !important;
+    visibility: visible !important;
+    width: 100%;
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+}
 </style>
+
   
 <script>
   // ELEMENTOS DA TELA DE AUTENTICACAO
