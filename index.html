@@ -879,5 +879,117 @@ console.log("Primeira Centelha: conexão Supabase inicializada!");
   text-align: center;
 }
 </style>
+  
+<script>
+  // ELEMENTOS DA TELA DE AUTENTICACAO
+  const authScreen = document.getElementById("auth-screen");
+  const authEmail = document.getElementById("auth-email");
+  const authPassword = document.getElementById("auth-password");
+  const authMessage = document.getElementById("auth-message");
+
+  const loginButton = document.getElementById("auth-login");
+  const registerButton = document.getElementById("auth-register");
+
+  // MOSTRAR MENSAGENS
+  function showAuthMessage(message) {
+    authMessage.textContent = message;
+  }
+
+  // VERIFICAR SE JA EXISTE UMA SESSAO
+  async function checkAuthSession() {
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) {
+      showAuthMessage("Não foi possível verificar o acesso.");
+      authScreen.style.display = "flex";
+      return;
+    }
+
+    authScreen.style.display = data.session ? "none" : "flex";
+  }
+
+  // CADASTRAR NOVA CONTA
+  registerButton.addEventListener("click", async () => {
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+
+    if (!email || !password) {
+      showAuthMessage("Preencha o e-mail e a senha.");
+      return;
+    }
+
+    if (password.length < 6) {
+      showAuthMessage("A senha deve ter pelo menos 6 caracteres.");
+      return;
+    }
+
+    registerButton.disabled = true;
+    showAuthMessage("Criando sua conta...");
+
+    const { data, error } = await supabaseClient.auth.signUp({
+      email: email,
+      password: password,
+      options: {
+        emailRedirectTo: window.location.origin + window.location.pathname
+      }
+    });
+
+    registerButton.disabled = false;
+
+    if (error) {
+      showAuthMessage("Erro no cadastro: " + error.message);
+      return;
+    }
+
+    if (data.session) {
+      showAuthMessage("Conta criada com sucesso!");
+      authScreen.style.display = "none";
+    } else {
+      showAuthMessage(
+        "Cadastro realizado! Confira seu e-mail para confirmar a conta."
+      );
+    }
+  });
+
+  // ENTRAR NA CONTA
+  loginButton.addEventListener("click", async () => {
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+
+    if (!email || !password) {
+      showAuthMessage("Preencha o e-mail e a senha.");
+      return;
+    }
+
+    loginButton.disabled = true;
+    showAuthMessage("Verificando acesso...");
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+
+    loginButton.disabled = false;
+
+    if (error) {
+      showAuthMessage("Não foi possível entrar: " + error.message);
+      return;
+    }
+
+    authScreen.style.display = "none";
+    showAuthMessage("");
+  });
+
+  // ATUALIZAR A TELA QUANDO O ESTADO DA CONTA MUDAR
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    authScreen.style.display = session ? "none" : "flex";
+  });
+
+  // INICIAR VERIFICACAO
+  checkAuthSession();
+</script>
+</body>
+</html>
+
 </body>
 </html>
