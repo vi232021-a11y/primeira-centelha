@@ -503,30 +503,55 @@ async function deleteCampaign(id) {
   await loadCampaigns();
 }
 
-/* PERSONAGENS: permanecem no armazenamento local nesta etapa */
-function addCharacter() {
+
+/* PERSONAGENS: SALVOS NO SUPABASE */
+async function addCharacter() {
   const name = document.getElementById("charName").value.trim();
-  if (!name) return alert("Informe o nome do personagem.");
 
-  const data = getData("pc_characters");
+  if (!name) {
+    alert("Informe o nome do personagem.");
+    return;
+  }
 
-  data.push({
-    name,
-    race: document.getElementById("charRace").value,
+  const { data: userData, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !userData.user) {
+    alert("Entre na sua conta para criar um personagem.");
+    return;
+  }
+
+  const personagem = {
+    usuario_id: userData.user.id,
+    campanha_id: null,
+    nome: name,
     classe: document.getElementById("charClass").value,
-    edition: document.getElementById("charEdition").value,
-    level: document.getElementById("charLevel").value,
-    background: document.getElementById("charBackground").value,
-    story: document.getElementById("charStory").value
-  });
+    nivel: Number(document.getElementById("charLevel").value),
+    ficha: {
+      raca: document.getElementById("charRace").value,
+      edicao: document.getElementById("charEdition").value,
+      antecedente: document.getElementById("charBackground").value,
+      historia: document.getElementById("charStory").value
+    }
+  };
 
-  saveData("pc_characters", data);
+  const { error } = await supabaseClient
+    .from("personagens")
+    .insert(personagem);
+
+  if (error) {
+    console.error("Erro ao salvar personagem:", error);
+    alert("Não foi possível salvar o personagem: " + error.message);
+    return;
+  }
 
   ["charName", "charBackground", "charStory"].forEach(id => {
     document.getElementById(id).value = "";
   });
 
-  renderLocalData();
+  await renderLocalData();
+
+  alert("Personagem salvo com sucesso!");
 }
 
 function addJournal() {
@@ -552,7 +577,8 @@ function addJournal() {
   renderLocalData();
 }
 
-function removeItem(key, index) {
+/* EXCLUSÃO DE PERSONAGENS E REGISTROS LOCAIS */
+async function removeItem(key, index) {
   if (key === "pc_campaigns") {
     alert("As campanhas agora são gerenciadas pelo Supabase.");
     return;
@@ -561,7 +587,30 @@ function removeItem(key, index) {
   const data = getData(key);
   data.splice(index, 1);
   saveData(key, data);
-  renderLocalData();
+
+  await renderLocalData();
+}
+
+/* EXCLUSÃO DE PERSONAGENS NO SUPABASE */
+async function deleteCharacter(id) {
+  if (!confirm("Deseja realmente excluir este personagem?")) {
+    return;
+  }
+
+  const { error } = await supabaseClient
+    .from("personagens")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Erro ao excluir personagem:", error);
+    alert("Não foi possível excluir o personagem: " + error.message);
+    return;
+  }
+
+  await renderLocalData();
+
+  alert("Personagem excluído com sucesso!");
 }
 
 /* SISTEMA DE DADOS */
@@ -578,23 +627,49 @@ function roll(sides, advantage = false) {
 }
 
 /* ATUALIZA PERSONAGENS E DIÁRIO */
-function renderLocalData() {
-  const characters = getData("pc_characters");
+async function renderLocalData() {
   const journal = getData("pc_journal");
+
+  let characters = [];
+
+  const { data: userData, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError) {
+    console.error("Erro ao verificar usuário:", userError);
+  } else if (userData.user) {
+    const { data, error } = await supabaseClient
+      .from("personagens")
+      .select("*")
+      .eq("usuario_id", userData.user.id)
+      .order("criado_em", { ascending: false });
+
+    if (error) {
+      console.error("Erro ao carregar personagens:", error);
+      alert("Não foi possível carregar seus personagens.");
+    } else {
+      characters = data || [];
+    }
+  }
 
   document.getElementById("totalCharacters").textContent = characters.length;
   document.getElementById("totalJournal").textContent = journal.length;
 
   document.getElementById("characterList").innerHTML = characters.length
-    ? characters.map((c, i) => `
-      <div class="character">
-        <h3>${escapeHTML(c.name)}</h3>
-        <p>${escapeHTML(c.race)} · ${escapeHTML(c.classe)} · Nível ${escapeHTML(c.level)}</p>
-        <p>${escapeHTML(c.edition)} · ${escapeHTML(c.background || "Sem antecedente")}</p>
-        <p>${escapeHTML(c.story || "Sem história registrada.")}</p>
-        <button class="btn btn-outline" type="button" onclick="removeItem('pc_characters',${i})">Excluir</button>
-      </div>
-    `).join("")
+    ? characters.map(c => {
+        const ficha = c.ficha || {};
+
+        return `
+          <div class="character">
+            <h3>${escapeHTML(c.nome)}</h3>
+            <p>${escapeHTML(ficha.raca || "Raça não informada")} · ${escapeHTML(c.classe)} · Nível ${escapeHTML(c.nivel)}</p>
+            <p>${escapeHTML(ficha.edicao || "D&D 5e")} · ${escapeHTML(ficha.antecedente || "Sem antecedente")}</p>
+            <p>${escapeHTML(ficha.historia || "Sem história registrada.")}</p>
+            <button class="btn btn-outline" type="button"
+              onclick="deleteCharacter('${c.id}')">Excluir</button>
+          </div>
+        `;
+      }).join("")
     : '<div class="empty">Sua biblioteca de heróis está vazia.</div>';
 
   document.getElementById("journalList").innerHTML = journal.length
@@ -622,6 +697,7 @@ function showAuthMessage(message) {
   authMessage.textContent = message || "";
 }
 
+
 async function checkAuthSession() {
   const { data, error } = await supabaseClient.auth.getSession();
 
@@ -635,10 +711,12 @@ async function checkAuthSession() {
     authScreen.style.display = "none";
     updateUserAvatar(data.session.user);
     await loadCampaigns();
+    await renderLocalData();
   } else {
     authScreen.style.display = "flex";
     campaignsCache = [];
     renderCampaigns();
+    await renderLocalData();
   }
 }
 
@@ -743,7 +821,6 @@ logoutButton.addEventListener("click", async () => {
 });
 
 /* INICIALIZAÇÃO */
-renderLocalData();
 checkAuthSession();
 
 console.log("Primeira Centelha: conexão Supabase inicializada!");
