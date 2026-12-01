@@ -356,6 +356,7 @@ async function loadCampaigns() {
   renderCampaigns();
 }
 
+
 function renderCampaigns() {
   const list = document.getElementById("campaignList");
   document.getElementById("totalCampaigns").textContent = campaignsCache.length;
@@ -367,16 +368,65 @@ function renderCampaigns() {
 
   list.innerHTML = campaignsCache.map(c => {
     const edition = `${c.sistema || "D&D 5e"} - ${c.versao_regras || "2024"}`;
+
     return `
       <div class="campaign">
         <h3>${escapeHTML(c.nome)}</h3>
         <p>${escapeHTML(edition)} · Nível ${escapeHTML(c.nivel_inicial)} · ${escapeHTML(c.mundo || "Fantasia medieval")}</p>
         <p>${escapeHTML(c.descricao || "Sem descrição.")}</p>
-        <button class="btn btn-outline" type="button" onclick="deleteCampaign('${escapeHTML(c.id)}')">Excluir</button>
+
+        <button class="btn btn-outline" type="button"
+          onclick="createInvite('${escapeHTML(c.id)}')">
+          Gerar convite
+        </button>
+
+        <button class="btn btn-outline" type="button"
+          onclick="deleteCampaign('${escapeHTML(c.id)}')">
+          Excluir
+        </button>
       </div>
     `;
   }).join("");
 }
+
+async function createInvite(campaignId) {
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+      alert("Entre na sua conta para gerar um convite.");
+      return;
+    }
+
+    const { data, error } = await supabaseClient
+      .from("convites")
+      .insert({
+        campanha_id: campaignId,
+        criado_por: userData.user.id
+      })
+      .select("codigo")
+      .single();
+
+    if (error) {
+      console.error("Erro ao gerar convite:", error);
+      alert("Não foi possível gerar o convite: " + error.message);
+      return;
+    }
+
+    const inviteLink =
+      `${window.location.origin}${window.location.pathname}?convite=${data.codigo}`;
+
+    await navigator.clipboard.writeText(inviteLink);
+
+    alert("Convite criado e link copiado!\n\n" + inviteLink);
+
+  } catch (error) {
+    console.error("Erro ao gerar convite:", error);
+    alert("Ocorreu um erro ao gerar o convite.");
+  }
+}
+
 async function addCampaign() {
   const name = document.getElementById("campName").value.trim();
   const edition = document.getElementById("campEdition").value;
