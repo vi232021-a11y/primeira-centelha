@@ -102,13 +102,13 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
 
   <div class="sidebar-bottom">
     <button id="auth-logout" class="nav" type="button">↪ <span>Sair da conta</span></button>
-    <small>DÂNAE<br>Nenhuma muralha detém o céu.<br>Versão de desenvolvimento</small>
+    <small>DÂNAE<br>Um universo de histórias.<br>Versão de desenvolvimento</small>
   </div>
 </aside>
 
 <main>
   <div class="topbar">
-    <div><small>TODA PROFECIA COMEÇA COMO UMA SENTENÇA</small></div>
+    <div><small>UM UNIVERSO DE HISTÓRIAS E AVENTURAS</small></div>
     <div class="top-actions">
       <span class="tag">D&D 5ª Edição</span>
       <div class="avatar" id="user-avatar">M</div>
@@ -268,6 +268,10 @@ const SUPABASE_URL = "https://enmnykrbbmobvnrqvbwu.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_nieMDIUqrkwmfzPtwOk3jA_f4QLjjwq";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+/* CONVITES: identifica o código recebido no endereço */
+let inviteCodeFromUrl = new URLSearchParams(window.location.search).get("convite");
+let inviteAcceptanceInProgress = false;
+
 /* ARMAZENAMENTO LOCAL: personagens e diário permanecem locais nesta etapa */
 const getData = (key) => JSON.parse(localStorage.getItem(key) || "[]");
 const saveData = (key, data) => localStorage.setItem(key, JSON.stringify(data));
@@ -390,6 +394,46 @@ async function createInvite(campaignId) {
     console.error("Erro ao gerar convite:", error);
     alert("Ocorreu um erro ao gerar o convite.");
   }
+}
+
+/* ACEITE DE CONVITES: usa a função SQL protegida do Supabase */
+async function acceptInviteIfPresent() {
+  if (!inviteCodeFromUrl || inviteAcceptanceInProgress) return false;
+
+  const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+
+  if (userError || !userData.user) {
+    authScreen.style.display = "flex";
+    showAuthMessage("Você recebeu um convite. Entre ou crie uma conta para participar da campanha.");
+    return false;
+  }
+
+  inviteAcceptanceInProgress = true;
+  showAuthMessage("Validando seu convite...");
+
+  const { error } = await supabaseClient.rpc("entrar_campanha_por_convite", {
+    p_codigo: inviteCodeFromUrl
+  });
+
+  if (error) {
+    console.error("Erro ao aceitar convite:", error);
+    showAuthMessage("Não foi possível aceitar o convite: " + error.message);
+    alert("Não foi possível aceitar o convite. Ele pode ter expirado, já ter sido utilizado ou a campanha pode estar cheia.\n\nDetalhe: " + error.message);
+    inviteAcceptanceInProgress = false;
+    return false;
+  }
+
+  inviteCodeFromUrl = null;
+  const cleanUrl = window.location.pathname + window.location.hash;
+  window.history.replaceState({}, document.title, cleanUrl);
+
+  showAuthMessage("");
+  authScreen.style.display = "none";
+  await loadCampaigns();
+  showPage("campanhas");
+  alert("Convite aceito! Você agora faz parte da campanha.");
+  inviteAcceptanceInProgress = false;
+  return true;
 }
 
 async function addCampaign() {
@@ -675,12 +719,16 @@ async function checkAuthSession() {
   if (data.session) {
     authScreen.style.display = "none";
     updateUserAvatar(data.session.user);
+    await acceptInviteIfPresent();
     await loadCampaigns();
     await renderLocalData();
   } else {
     authScreen.style.display = "flex";
     campaignsCache = [];
     renderCampaigns();
+    if (inviteCodeFromUrl) {
+      showAuthMessage("Você recebeu um convite. Entre ou crie uma conta para participar da campanha.");
+    }
     await renderLocalData();
   }
 }
@@ -712,7 +760,7 @@ registerButton.addEventListener("click", async () => {
     email,
     password,
     options: {
-      emailRedirectTo: window.location.origin + window.location.pathname
+      emailRedirectTo: window.location.origin + window.location.pathname + window.location.search
     }
   });
 
@@ -727,9 +775,10 @@ registerButton.addEventListener("click", async () => {
     showAuthMessage("Conta criada com sucesso!");
     authScreen.style.display = "none";
     updateUserAvatar(data.user);
+    await acceptInviteIfPresent();
     await loadCampaigns();
   } else {
-    showAuthMessage("Cadastro realizado! Confira seu e-mail para confirmar a conta.");
+    showAuthMessage("Cadastro realizado! Confira seu e-mail para confirmar a conta e retornar ao convite.");
   }
 });
 
@@ -760,6 +809,7 @@ loginButton.addEventListener("click", async () => {
   authScreen.style.display = "none";
   showAuthMessage("");
   updateUserAvatar(data.user);
+  await acceptInviteIfPresent();
   await loadCampaigns();
 });
 
