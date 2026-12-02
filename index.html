@@ -705,38 +705,42 @@ const loginButton = document.getElementById("auth-login");
 const registerButton = document.getElementById("auth-register");
 const logoutButton = document.getElementById("auth-logout");
 
-  async function diagnoseAuthStorage() {
+async function diagnoseAuthStorage() {
   const output = document.getElementById("session-diagnostic");
 
   if (!output) return;
 
-  output.textContent = "Verificando armazenamento e sessão...";
+  const results = [];
 
   try {
-    const keys = Object.keys(localStorage);
+    const keys = Object.keys(window.localStorage);
+    results.push("Leitura do localStorage: OK");
+
     const authKey = keys.some(key => key.includes("auth-token"));
 
+    results.push(
+      "Chave de autenticação: " + (authKey ? "SIM" : "NÃO")
+    );
+  } catch (error) {
+    results.push("Erro no localStorage: " + error.name + " - " + error.message);
+  }
+
+  try {
     const { data, error } = await supabaseClient.auth.getSession();
 
     if (error) {
-      output.textContent =
-        "Erro ao recuperar sessão: " + error.message +
-        "\nChave de autenticação armazenada: " +
-        (authKey ? "SIM" : "NÃO");
-      return;
+      results.push("Supabase: ERRO - " + error.message);
+    } else {
+      results.push("Sessão recuperada: " + (data.session ? "SIM" : "NÃO"));
+      results.push(
+        "Usuário identificado: " + (data.session ? "SIM" : "NÃO")
+      );
     }
-
-    output.textContent =
-      "Diagnóstico da autenticação\n" +
-      "Sessão recuperada: " + (data.session ? "SIM" : "NÃO") + "\n" +
-      "Chave de autenticação armazenada: " +
-      (authKey ? "SIM" : "NÃO") + "\n" +
-      "Usuário identificado: " +
-      (data.session ? "SIM" : "NÃO");
-
   } catch (error) {
-    output.textContent = "Falha no diagnóstico: " + error.message;
+    results.push("Erro Supabase: " + error.name + " - " + error.message);
   }
+
+  output.textContent = results.join("\n");
 }
 function showAuthMessage(message) {
   authMessage.textContent = message || "";
