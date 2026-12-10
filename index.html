@@ -248,6 +248,18 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
     <h2>Dânae</h2>
     <p class="auth-subtitle">Entre para descobrir seu próximo mundo.</p>
     <div id="auth-message" role="status"></div>
+    <div id="auth-diagnostic" style="
+  margin-top:15px;
+  padding:12px;
+  background:#eee3d0;
+  border:1px solid #cdbb9d;
+  border-radius:6px;
+  font-size:11px;
+  line-height:1.8;
+  color:#592d2c;
+">
+  Verificando armazenamento e sessão...
+</div>
     <label for="auth-email">E-mail</label>
     <input id="auth-email" type="email" autocomplete="email" placeholder="seu@email.com">
     <label for="auth-password">Senha</label>
@@ -705,10 +717,45 @@ const logoutButton = document.getElementById("auth-logout");
 function showAuthMessage(message) {
   authMessage.textContent = message || "";
 }
+function updateAuthDiagnostic(session, error) {
+  const panel = document.getElementById("auth-diagnostic");
+  if (!panel) return;
 
+  let storageStatus = "Não verificado";
+  let authKeyStatus = "Não encontrada";
+
+  try {
+    const storage = window.localStorage;
+    storage.setItem("danae_diagnostic_test", "ok");
+    storage.removeItem("danae_diagnostic_test");
+
+    storageStatus = "OK";
+
+    const authKey = Object.keys(storage).find(key =>
+      key.startsWith("sb-") && key.endsWith("-auth-token")
+    );
+
+    if (authKey && storage.getItem(authKey)) {
+      authKeyStatus = "Encontrada";
+    }
+  } catch (e) {
+    storageStatus = "ERRO: " + e.message;
+  }
+
+  panel.innerHTML = `
+    <strong>Diagnóstico do acesso</strong><br>
+    Armazenamento local: ${escapeHTML(storageStatus)}<br>
+    Chave de autenticação: ${escapeHTML(authKeyStatus)}<br>
+    Sessão recuperada: ${session ? "SIM" : "NÃO"}<br>
+    Usuário identificado: ${session?.user?.id ? "SIM" : "NÃO"}<br>
+    Erro de autenticação: ${escapeHTML(error?.message || "Nenhum")}
+  `;
+}
 
 async function checkAuthSession() {
   const { data, error } = await supabaseClient.auth.getSession();
+
+  updateAuthDiagnostic(data?.session || null, error);
 
   if (error) {
     showAuthMessage("Não foi possível verificar o acesso. Atualize a página.");
@@ -726,9 +773,11 @@ async function checkAuthSession() {
     authScreen.style.display = "flex";
     campaignsCache = [];
     renderCampaigns();
+
     if (inviteCodeFromUrl) {
       showAuthMessage("Você recebeu um convite. Entre ou crie uma conta para participar da campanha.");
     }
+
     await renderLocalData();
   }
 }
