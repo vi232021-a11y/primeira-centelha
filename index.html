@@ -255,9 +255,6 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
     <button id="auth-login" type="button">Entrar</button>
     <button id="auth-register" type="button">Criar conta</button>
     <p class="auth-footer">Sua jornada começa com uma nova conta.</p>
-    <div id="session-diagnostic" style="margin-top:15px;padding:12px;background:#eee2cc;border:1px solid #c49a52;border-radius:6px;font-size:12px;color:#302421;line-height:1.6;">
-  Verificando a sessão...
-</div>
   </div>
 </div>
 
@@ -705,43 +702,6 @@ const loginButton = document.getElementById("auth-login");
 const registerButton = document.getElementById("auth-register");
 const logoutButton = document.getElementById("auth-logout");
 
-async function diagnoseAuthStorage() {
-  const output = document.getElementById("session-diagnostic");
-
-  if (!output) return;
-
-  const results = [];
-
-  try {
-    const keys = Object.keys(window.localStorage);
-    results.push("Leitura do localStorage: OK");
-
-    const authKey = keys.some(key => key.includes("auth-token"));
-
-    results.push(
-      "Chave de autenticação: " + (authKey ? "SIM" : "NÃO")
-    );
-  } catch (error) {
-    results.push("Erro no localStorage: " + error.name + " - " + error.message);
-  }
-
-  try {
-    const { data, error } = await supabaseClient.auth.getSession();
-
-    if (error) {
-      results.push("Supabase: ERRO - " + error.message);
-    } else {
-      results.push("Sessão recuperada: " + (data.session ? "SIM" : "NÃO"));
-      results.push(
-        "Usuário identificado: " + (data.session ? "SIM" : "NÃO")
-      );
-    }
-  } catch (error) {
-    results.push("Erro Supabase: " + error.name + " - " + error.message);
-  }
-
-  output.textContent = results.join("\n");
-}
 function showAuthMessage(message) {
   authMessage.textContent = message || "";
 }
@@ -817,6 +777,7 @@ registerButton.addEventListener("click", async () => {
     updateUserAvatar(data.user);
     await acceptInviteIfPresent();
     await loadCampaigns();
+    await renderLocalData();
   } else {
     showAuthMessage("Cadastro realizado! Confira seu e-mail para confirmar a conta e retornar ao convite.");
   }
@@ -851,6 +812,7 @@ loginButton.addEventListener("click", async () => {
   updateUserAvatar(data.user);
   await acceptInviteIfPresent();
   await loadCampaigns();
+  await renderLocalData();
 });
 
 logoutButton.addEventListener("click", async () => {
@@ -877,8 +839,7 @@ logoutButton.addEventListener("click", async () => {
 
 /* INICIALIZAÇÃO */
 checkAuthSession();
-diagnoseAuthStorage();
-  
+
 console.log("Dânae: conexão Supabase inicializada!");
 </script>
 </body>
