@@ -717,7 +717,7 @@ const logoutButton = document.getElementById("auth-logout");
 function showAuthMessage(message) {
   authMessage.textContent = message || "";
 }
-function updateAuthDiagnostic(session, error, eventName) {
+async function updateAuthDiagnostic(session, error, eventName) {
   const panel = document.getElementById("auth-diagnostic");
   if (!panel) return;
 
@@ -757,9 +757,54 @@ function updateAuthDiagnostic(session, error, eventName) {
   }
 
   try {
-    indexedDBStatus = window.indexedDB ? "API disponível" : "API indisponível";
+    if (!window.indexedDB) {
+      indexedDBStatus = "API indisponível";
+    } else {
+      const db = await new Promise((resolve, reject) => {
+        const request = window.indexedDB.open("danae_storage_diagnostic", 1);
+        request.onupgradeneeded = () => {
+          const database = request.result;
+          if (!database.objectStoreNames.contains("checks")) {
+            database.createObjectStore("checks");
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("Falha ao abrir o banco"));
+        request.onblocked = () => reject(new Error("A abertura do banco foi bloqueada"));
+      });
+
+      try {
+        const testKey = "probe_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+        await new Promise((resolve, reject) => {
+          const transaction = db.transaction("checks", "readwrite");
+          const store = transaction.objectStore("checks");
+          let verified = false;
+
+          transaction.oncomplete = () => {
+            if (verified) resolve();
+            else reject(new Error("Não foi possível confirmar a leitura do dado"));
+          };
+          transaction.onerror = () => reject(transaction.error || new Error("Falha na transação"));
+          transaction.onabort = () => reject(transaction.error || new Error("Transação cancelada"));
+
+          store.put("danae-ok", testKey);
+          const readRequest = store.get(testKey);
+          readRequest.onsuccess = () => {
+            verified = readRequest.result === "danae-ok";
+            store.delete(testKey);
+          };
+          readRequest.onerror = () => {
+            try { transaction.abort(); } catch (_) {}
+            reject(readRequest.error || new Error("Falha ao ler o dado"));
+          };
+        });
+        indexedDBStatus = "Disponível — leitura e gravação confirmadas";
+      } finally {
+        db.close();
+      }
+    }
   } catch (e) {
-    indexedDBStatus = "BLOQUEADO: " + e.message;
+    indexedDBStatus = "FALHOU: " + (e?.message || String(e));
   }
 
   panel.innerHTML = `
