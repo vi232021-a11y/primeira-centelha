@@ -807,6 +807,18 @@ async function updateAuthDiagnostic(session, error, eventName) {
     indexedDBStatus = "FALHOU: " + (e?.message || String(e));
   }
 
+  let cookieStatus = "Não verificado";
+  try {
+    const cookieName = "danae_cookie_probe";
+    const cookieValue = "ok_" + Date.now();
+    document.cookie = cookieName + "=" + cookieValue + "; Path=/; SameSite=Lax; Secure; Max-Age=60";
+    const cookieFound = document.cookie.split(";").some(item => item.trim() === cookieName + "=" + cookieValue);
+    document.cookie = cookieName + "=; Path=/; SameSite=Lax; Secure; Max-Age=0";
+    cookieStatus = cookieFound ? "Disponível — gravação e leitura confirmadas" : "Não foi possível recuperar o cookie gravado";
+  } catch (e) {
+    cookieStatus = "BLOQUEADO: " + (e?.message || String(e));
+  }
+
   panel.innerHTML = `
     <strong>Diagnóstico do acesso</strong><br>
     Origem: ${escapeHTML(window.location.origin)}<br>
@@ -814,6 +826,7 @@ async function updateAuthDiagnostic(session, error, eventName) {
     localStorage: ${escapeHTML(localStorageStatus)}<br>
     sessionStorage: ${escapeHTML(sessionStorageStatus)}<br>
     IndexedDB: ${escapeHTML(indexedDBStatus)}<br>
+    Cookies: ${escapeHTML(cookieStatus)}<br>
     Chave de autenticação: ${escapeHTML(authKeyStatus)}<br>
     Sessão recuperada: ${session ? "SIM" : "NÃO"}<br>
     Usuário identificado: ${session?.user?.id ? "SIM" : "NÃO"}<br>
