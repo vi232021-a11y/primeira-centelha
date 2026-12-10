@@ -721,30 +721,54 @@ function updateAuthDiagnostic(session, error, eventName) {
   const panel = document.getElementById("auth-diagnostic");
   if (!panel) return;
 
-  let storageStatus = "Não verificado";
+  let localStorageStatus = "Não verificado";
   let authKeyStatus = "Não encontrada";
+  let sessionStorageStatus = "Não verificado";
+  let indexedDBStatus = "Não verificado";
+  let frameStatus = "Não verificado";
+
+  try {
+    frameStatus = window.self === window.top ? "Página principal" : "Dentro de quadro incorporado";
+  } catch (e) {
+    frameStatus = "Não foi possível confirmar";
+  }
 
   try {
     const storage = window.localStorage;
     storage.setItem("danae_diagnostic_test", "ok");
     storage.removeItem("danae_diagnostic_test");
-
-    storageStatus = "OK";
+    localStorageStatus = "Disponível";
 
     const authKey = Object.keys(storage).find(key =>
       key.startsWith("sb-") && key.endsWith("-auth-token")
     );
-
-    if (authKey && storage.getItem(authKey)) {
-      authKeyStatus = "Encontrada";
-    }
+    if (authKey && storage.getItem(authKey)) authKeyStatus = "Encontrada";
   } catch (e) {
-    storageStatus = "ERRO: " + e.message;
+    localStorageStatus = "BLOQUEADO: " + e.message;
+  }
+
+  try {
+    const storage = window.sessionStorage;
+    storage.setItem("danae_session_diagnostic_test", "ok");
+    storage.removeItem("danae_session_diagnostic_test");
+    sessionStorageStatus = "Disponível";
+  } catch (e) {
+    sessionStorageStatus = "BLOQUEADO: " + e.message;
+  }
+
+  try {
+    indexedDBStatus = window.indexedDB ? "API disponível" : "API indisponível";
+  } catch (e) {
+    indexedDBStatus = "BLOQUEADO: " + e.message;
   }
 
   panel.innerHTML = `
     <strong>Diagnóstico do acesso</strong><br>
-    Armazenamento local: ${escapeHTML(storageStatus)}<br>
+    Origem: ${escapeHTML(window.location.origin)}<br>
+    Contexto: ${escapeHTML(frameStatus)}<br>
+    localStorage: ${escapeHTML(localStorageStatus)}<br>
+    sessionStorage: ${escapeHTML(sessionStorageStatus)}<br>
+    IndexedDB: ${escapeHTML(indexedDBStatus)}<br>
     Chave de autenticação: ${escapeHTML(authKeyStatus)}<br>
     Sessão recuperada: ${session ? "SIM" : "NÃO"}<br>
     Usuário identificado: ${session?.user?.id ? "SIM" : "NÃO"}<br>
