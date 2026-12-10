@@ -717,7 +717,7 @@ const logoutButton = document.getElementById("auth-logout");
 function showAuthMessage(message) {
   authMessage.textContent = message || "";
 }
-function updateAuthDiagnostic(session, error) {
+function updateAuthDiagnostic(session, error, eventName) {
   const panel = document.getElementById("auth-diagnostic");
   if (!panel) return;
 
@@ -748,39 +748,71 @@ function updateAuthDiagnostic(session, error) {
     Chave de autenticação: ${escapeHTML(authKeyStatus)}<br>
     Sessão recuperada: ${session ? "SIM" : "NÃO"}<br>
     Usuário identificado: ${session?.user?.id ? "SIM" : "NÃO"}<br>
+    Evento de autenticação: ${escapeHTML(eventName || "Não informado")}<br>
     Erro de autenticação: ${escapeHTML(error?.message || "Nenhum")}
   `;
 }
 
-async function checkAuthSession() {
-  const { data, error } = await supabaseClient.auth.getSession();
+/* AUTENTICAÇÃO CENTRALIZADA
+   O evento INITIAL_SESSION é a fonte de verdade na abertura da página.
+   O callback não executa consultas Supabase diretamente: o carregamento é
+   agendado para depois que o Supabase concluir o evento de autenticação. */
+let activeAuthUserId = null;
+let authRefreshScheduledFor = null;
 
-  updateAuthDiagnostic(data?.session || null, error);
+function scheduleAuthenticatedLoad(user) {
+  const userId = user?.id;
+  if (!userId || authRefreshScheduledFor === userId) return;
 
-  if (error) {
-    showAuthMessage("Não foi possível verificar o acesso. Atualize a página.");
-    authScreen.style.display = "flex";
+  authRefreshScheduledFor = userId;
+
+  window.setTimeout(async () => {
+    try {
+      await acceptInviteIfPresent();
+      await loadCampaigns();
+      await renderLocalData();
+    } catch (error) {
+      console.error("Erro ao carregar os dados da conta:", error);
+      showAuthMessage("A sessão foi recuperada, mas houve um problema ao carregar seus dados. Atualize a página.");
+    }
+  }, 0);
+}
+
+function applyAuthState(event, session) {
+  updateAuthDiagnostic(session || null, null, event);
+
+  if (session?.user?.id) {
+    const userId = session.user.id;
+    authScreen.style.display = "none";
+    updateUserAvatar(session.user);
+
+    if (activeAuthUserId !== userId || event === "INITIAL_SESSION" || event === "SIGNED_IN") {
+      activeAuthUserId = userId;
+      scheduleAuthenticatedLoad(session.user);
+    }
     return;
   }
 
-  if (data.session) {
-    authScreen.style.display = "none";
-    updateUserAvatar(data.session.user);
-    await acceptInviteIfPresent();
-    await loadCampaigns();
-    await renderLocalData();
-  } else {
-    authScreen.style.display = "flex";
-    campaignsCache = [];
-    renderCampaigns();
+  activeAuthUserId = null;
+  authRefreshScheduledFor = null;
+  authScreen.style.display = "flex";
+  campaignsCache = [];
+  renderCampaigns();
 
-    if (inviteCodeFromUrl) {
-      showAuthMessage("Você recebeu um convite. Entre ou crie uma conta para participar da campanha.");
-    }
-
-    await renderLocalData();
+  if (inviteCodeFromUrl) {
+    showAuthMessage("Você recebeu um convite. Entre ou crie uma conta para participar da campanha.");
   }
+
+  window.setTimeout(() => {
+    renderLocalData().catch(error => {
+      console.error("Erro ao limpar os dados exibidos após sair:", error);
+    });
+  }, 0);
 }
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  applyAuthState(event, session);
+});
 
 function updateUserAvatar(user) {
   const email = user && user.email ? user.email : "";
@@ -822,11 +854,6 @@ registerButton.addEventListener("click", async () => {
 
   if (data.session) {
     showAuthMessage("Conta criada com sucesso!");
-    authScreen.style.display = "none";
-    updateUserAvatar(data.user);
-    await acceptInviteIfPresent();
-    await loadCampaigns();
-    await renderLocalData();
   } else {
     showAuthMessage("Cadastro realizado! Confira seu e-mail para confirmar a conta e retornar ao convite.");
   }
@@ -856,12 +883,7 @@ loginButton.addEventListener("click", async () => {
     return;
   }
 
-  authScreen.style.display = "none";
   showAuthMessage("");
-  updateUserAvatar(data.user);
-  await acceptInviteIfPresent();
-  await loadCampaigns();
-  await renderLocalData();
 });
 
 logoutButton.addEventListener("click", async () => {
@@ -886,8 +908,9 @@ logoutButton.addEventListener("click", async () => {
   authScreen.style.display = "flex";
 });
 
-/* INICIALIZAÇÃO */
-checkAuthSession();
+/* INICIALIZAÇÃO
+   A recuperação da sessão e a atualização da interface são conduzidas
+   pelo evento INITIAL_SESSION do listener acima. */
 
 console.log("Dânae: conexão Supabase inicializada!");
 </script>
