@@ -717,7 +717,10 @@ const logoutButton = document.getElementById("auth-logout");
 function showAuthMessage(message) {
   authMessage.textContent = message || "";
 }
+let authDiagnosticRunId = 0;
+
 async function updateAuthDiagnostic(session, error, eventName) {
+  const diagnosticRunId = ++authDiagnosticRunId;
   const panel = document.getElementById("auth-diagnostic");
   if (!panel) return;
 
@@ -817,6 +820,22 @@ async function updateAuthDiagnostic(session, error, eventName) {
     cookieStatus = cookieFound ? "Disponível — gravação e leitura confirmadas" : "Não foi possível recuperar o cookie gravado";
   } catch (e) {
     cookieStatus = "BLOQUEADO: " + (e?.message || String(e));
+  }
+
+  // Evita que uma verificação antiga termine depois e sobrescreva o estado mais recente.
+  if (diagnosticRunId !== authDiagnosticRunId) return;
+
+  // Reconsulta a chave no momento da exibição, após os testes assíncronos.
+  try {
+    const storage = window.localStorage;
+    const authKey = Object.keys(storage).find(key =>
+      key.startsWith("sb-") && key.endsWith("-auth-token")
+    );
+    authKeyStatus = authKey && storage.getItem(authKey)
+      ? "Encontrada"
+      : "Não localizada no localStorage";
+  } catch (e) {
+    authKeyStatus = "Indisponível para leitura";
   }
 
   panel.innerHTML = `
