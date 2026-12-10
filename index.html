@@ -278,15 +278,136 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
 /* CONFIGURAÇÃO DO SUPABASE */
 const SUPABASE_URL = "https://enmnykrbbmobvnrqvbwu.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_nieMDIUqrkwmfzPtwOk3jA_f4QLjjwq";
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+/* Armazenamento persistente compatível com navegadores que bloqueiam localStorage. */
+const DANAE_DB_NAME = "danae_app_storage";
+const DANAE_DB_VERSION = 1;
+let danaeDbPromise = null;
+
+function openDanaeDatabase() {
+  if (!window.indexedDB) return Promise.reject(new Error("IndexedDB não está disponível neste navegador."));
+  if (!danaeDbPromise) {
+    danaeDbPromise = new Promise((resolve, reject) => {
+      const request = window.indexedDB.open(DANAE_DB_NAME, DANAE_DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => db.close();
+        resolve(db);
+      };
+      request.onerror = () => reject(request.error || new Error("Não foi possível abrir o armazenamento local."));
+      request.onblocked = () => reject(new Error("A abertura do armazenamento foi bloqueada por outra aba."));
+    }).catch(error => { danaeDbPromise = null; throw error; });
+  }
+  return danaeDbPromise;
+}
+
+async function danaeStoreGet(key) {
+  const db = await openDanaeDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("kv", "readonly");
+    const request = tx.objectStore("kv").get(key);
+    request.onsuccess = () => resolve(request.result ?? null);
+    request.onerror = () => reject(request.error || new Error("Falha ao ler o armazenamento."));
+    tx.onabort = () => reject(tx.error || new Error("Leitura cancelada."));
+  });
+}
+
+async function danaeStoreSet(key, value) {
+  const db = await openDanaeDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("kv", "readwrite");
+    tx.objectStore("kv").put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Falha ao gravar o armazenamento."));
+    tx.onabort = () => reject(tx.error || new Error("Gravação cancelada."));
+  });
+}
+
+async function danaeStoreRemove(key) {
+  const db = await openDanaeDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("kv", "readwrite");
+    tx.objectStore("kv").delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Falha ao remover o armazenamento."));
+    tx.onabort = () => reject(tx.error || new Error("Remoção cancelada."));
+  });
+}
+
+const SUPABASE_STORAGE_KEY = "sb-" + new URL(SUPABASE_URL).hostname.split(".")[0] + "-auth-token";
+const supabaseAuthStorage = {
+  async getItem(key) {
+    const storageKey = "auth:" + key;
+    const saved = await danaeStoreGet(storageKey);
+    if (saved !== null) return saved;
+    try {
+      const legacyValue = window.localStorage.getItem(key);
+      if (legacyValue !== null) {
+        await danaeStoreSet(storageKey, legacyValue);
+        return legacyValue;
+      }
+    } catch (_) {}
+    return null;
+  },
+  async setItem(key, value) {
+    await danaeStoreSet("auth:" + key, value);
+  },
+  async removeItem(key) {
+    await danaeStoreRemove("auth:" + key);
+    try { window.localStorage.removeItem(key); } catch (_) {}
+  }
+};
+
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    storage: supabaseAuthStorage,
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+});
 
 /* CONVITES: identifica o código recebido no endereço */
 let inviteCodeFromUrl = new URLSearchParams(window.location.search).get("convite");
 let inviteAcceptanceInProgress = false;
 
-/* ARMAZENAMENTO LOCAL: personagens e diário permanecem locais nesta etapa */
-const getData = (key) => JSON.parse(localStorage.getItem(key) || "[]");
-const saveData = (key, data) => localStorage.setItem(key, JSON.stringify(data));
+/* Diário local com IndexedDB e migração não destrutiva dos registros antigos. */
+async function getData(key) {
+  const storageKey = "data:" + key;
+  try {
+    const saved = await danaeStoreGet(storageKey);
+    if (saved !== null) return JSON.parse(saved);
+  } catch (error) {
+    console.error("Falha ao ler o diário no IndexedDB:", error);
+  }
+  try {
+    const legacyValue = window.localStorage.getItem(key);
+    if (legacyValue !== null) {
+      await danaeStoreSet(storageKey, legacyValue);
+      return JSON.parse(legacyValue);
+    }
+  } catch (error) {
+    if (error instanceof SyntaxError) throw error;
+    console.warn("Armazenamento antigo indisponível:", error);
+  }
+  return [];
+}
+
+async function saveData(key, data) {
+  const serialized = JSON.stringify(data);
+  try {
+    await danaeStoreSet("data:" + key, serialized);
+  } catch (idbError) {
+    try {
+      window.localStorage.setItem(key, serialized);
+    } catch (storageError) {
+      throw new Error("Não foi possível salvar o diário neste dispositivo: " + (storageError?.message || idbError?.message || "armazenamento indisponível"));
+    }
+  }
+}
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
@@ -575,7 +696,7 @@ async function addCharacter() {
   alert("Personagem salvo com sucesso!");
 }
 
-function addJournal() {
+async function addJournal() {
   const title = document.getElementById("journalTitle").value.trim();
   const text = document.getElementById("journalText").value.trim();
 
@@ -583,19 +704,22 @@ function addJournal() {
     return alert("Preencha o título e o relato.");
   }
 
-  const data = getData("pc_journal");
+  let data;
+  try { data = await getData("pc_journal"); }
+  catch (error) { alert("Não foi possível abrir o diário: " + error.message); return; }
   data.unshift({
     title,
     text,
     date: new Date().toLocaleDateString("pt-BR")
   });
 
-  saveData("pc_journal", data);
+  try { await saveData("pc_journal", data); }
+  catch (error) { alert(error.message); return; }
 
   document.getElementById("journalTitle").value = "";
   document.getElementById("journalText").value = "";
 
-  renderLocalData();
+  await renderLocalData();
 }
 
 /* EXCLUSÃO DE PERSONAGENS E REGISTROS LOCAIS */
@@ -605,9 +729,12 @@ async function removeItem(key, index) {
     return;
   }
 
-  const data = getData(key);
+  let data;
+  try { data = await getData(key); }
+  catch (error) { alert("Não foi possível abrir o registro: " + error.message); return; }
   data.splice(index, 1);
-  saveData(key, data);
+  try { await saveData(key, data); }
+  catch (error) { alert(error.message); return; }
 
   await renderLocalData();
 }
@@ -649,7 +776,9 @@ function roll(sides, advantage = false) {
 
 /* ATUALIZA PERSONAGENS E DIÁRIO */
 async function renderLocalData() {
-  const journal = getData("pc_journal");
+  let journal = [];
+  try { journal = await getData("pc_journal"); }
+  catch (error) { console.error("Erro ao carregar o diário:", error); }
 
   let characters = [];
 
@@ -742,9 +871,17 @@ async function updateAuthDiagnostic(session, error, eventName) {
     const authKey = Object.keys(storage).find(key =>
       key.startsWith("sb-") && key.endsWith("-auth-token")
     );
-    if (authKey && storage.getItem(authKey)) authKeyStatus = "Encontrada";
+    if (authKey && storage.getItem(authKey)) authKeyStatus = "Encontrada no localStorage";
   } catch (e) {
     localStorageStatus = "BLOQUEADO: " + e.message;
+  }
+
+  try {
+    if (authKeyStatus === "Não encontrada" && await supabaseAuthStorage.getItem(SUPABASE_STORAGE_KEY)) {
+      authKeyStatus = "Encontrada no IndexedDB";
+    }
+  } catch (e) {
+    authKeyStatus = "Falha ao consultar IndexedDB: " + (e?.message || String(e));
   }
 
   try {
