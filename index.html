@@ -933,6 +933,7 @@ async function updateAuthDiagnostic(session, error, eventName) {
    agendado para depois que o Supabase concluir o evento de autenticação. */
 let activeAuthUserId = null;
 let authRefreshScheduledFor = null;
+let passwordRecoveryInProgress = false;
 
 function scheduleAuthenticatedLoad(user) {
   const userId = user?.id;
@@ -956,8 +957,16 @@ function applyAuthState(event, session) {
   updateAuthDiagnostic(session || null, null, event);
 
   if (event === "PASSWORD_RECOVERY" && session?.user?.id) {
+    passwordRecoveryInProgress = true;
     authScreen.style.display = "flex";
     showRecoveryView();
+    return;
+  }
+
+  // Mantém a tela de nova senha aberta durante o evento USER_UPDATED
+  // emitido pelo Supabase após a alteração da senha.
+  if (passwordRecoveryInProgress && session?.user?.id) {
+    authScreen.style.display = "flex";
     return;
   }
 
@@ -975,6 +984,7 @@ function applyAuthState(event, session) {
 
   activeAuthUserId = null;
   authRefreshScheduledFor = null;
+  passwordRecoveryInProgress = false;
   authScreen.style.display = "flex";
   campaignsCache = [];
   renderCampaigns();
