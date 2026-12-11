@@ -714,6 +714,16 @@ const loginButton = document.getElementById("auth-login");
 const registerButton = document.getElementById("auth-register");
 const logoutButton = document.getElementById("auth-logout");
 
+// Permite enviar o login pela tecla Enter em qualquer campo de autenticação.
+[authEmail, authPassword].forEach(input => {
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      loginButton.click();
+    }
+  });
+});
+
 function showAuthMessage(message) {
   authMessage.textContent = message || "";
 }
