@@ -60,6 +60,31 @@ h2{font-size:29px;margin:0 0 8px;color:var(--wine)}h3{font-size:19px;color:var(-
 .field input,.field select,.field textarea{background:#fffaf1;border:1px solid #cdbb9d;color:var(--text);padding:12px;border-radius:6px;width:100%;outline:none;transition:.2s}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--terracotta);box-shadow:0 0 0 3px rgba(166,95,67,.12)}
 .field textarea{min-height:90px;resize:vertical}.form-actions{display:flex;gap:10px;margin-top:20px}
+
+/* Ficha de personagem: organização inspirada na ficha clássica de D&D 5e */
+.sheet-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0}
+.sheet-stat{background:#f4ead8;border:1px solid #cdbb9d;border-radius:7px;padding:10px 5px;text-align:center}
+.sheet-stat small{display:block;color:#78685c;font-size:9px;letter-spacing:.5px;text-transform:uppercase}
+.sheet-stat strong{display:block;font-family:'Playfair Display',serif;color:#592d2c;font-size:22px;margin-top:4px}
+.sheet-combat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.sheet-combat div{background:#fffaf1;border:1px solid #cdbb9d;border-radius:6px;padding:9px;text-align:center}
+.sheet-combat small{display:block;color:#78685c;font-size:9px;text-transform:uppercase}
+.sheet-combat strong{display:block;color:#592d2c;font-size:17px;margin-top:3px}
+.sheet-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sheet-modal{display:none;position:fixed;inset:0;z-index:8000;background:rgba(25,18,16,.78);padding:20px;overflow:auto}
+.sheet-modal.open{display:block}
+.sheet-editor{max-width:1050px;margin:20px auto;background:#f5eddf;border:1px solid #c49a52;border-radius:12px;padding:24px;box-shadow:0 20px 60px #0008}
+.sheet-editor-head{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #cdbb9d;padding-bottom:12px;margin-bottom:18px}
+.sheet-editor h3{margin:0}
+.sheet-editor h4{font-family:'Playfair Display',serif;color:#592d2c;border-bottom:1px solid #cdbb9d;padding-bottom:7px;margin:22px 0 12px}
+.sheet-editor .form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sheet-editor .field textarea{min-height:76px}
+.sheet-editor .sheet-abilities{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.sheet-editor .sheet-abilities .field{background:#eadcc5;padding:9px;border:1px solid #cdbb9d;border-radius:7px}
+.sheet-editor .sheet-abilities input{text-align:center;font-weight:700;font-size:18px}
+@media(max-width:700px){.sheet-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.sheet-combat{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet-editor{padding:16px}.sheet-editor .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet-editor .sheet-abilities{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){.sheet-editor .form-grid{grid-template-columns:1fr}}
+
 .character,.campaign{background:rgba(249,243,232,.92);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:18px;margin-bottom:12px;box-shadow:0 5px 16px rgba(55,35,27,.05)}
 .character h3,.campaign h3{color:var(--wine);margin:0 0 8px}.character p,.campaign p{font-size:12px;color:var(--muted);line-height:1.6}
 .dice-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.die{background:linear-gradient(145deg,#713d39,#392522);border:1px solid var(--gold);color:#f0d9a8;padding:22px 8px;border-radius:8px;font-family:'Playfair Display',serif;font-size:23px;box-shadow:0 5px 13px rgba(55,35,27,.12);transition:.2s}.die:hover{background:linear-gradient(145deg,#895047,#4a2c27);transform:translateY(-2px)}
@@ -178,6 +203,60 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
       <div class="field" style="margin-top:14px"><label for="charStory">História e personalidade</label><textarea id="charStory" placeholder="Quem é seu personagem? De onde veio? O que procura?"></textarea></div>
       <div class="form-actions"><button class="btn" onclick="addCharacter()">Salvar personagem</button></div>
     </div>
+
+    <div id="character-sheet-modal" class="sheet-modal" role="dialog" aria-modal="true" aria-labelledby="sheet-editor-title">
+      <div class="sheet-editor">
+        <div class="sheet-editor-head">
+          <div><small style="letter-spacing:2px;color:#806d5c">REGISTRO DO AVENTUREIRO</small><h3 id="sheet-editor-title">Editar ficha</h3></div>
+          <button class="btn btn-outline" type="button" onclick="closeCharacterEditor()">Fechar</button>
+        </div>
+        <form id="character-sheet-form" onsubmit="saveCharacterSheet(event)">
+          <input type="hidden" id="sheet-character-id">
+          <h4>Identidade</h4>
+          <div class="form-grid">
+            <div class="field"><label for="sheet-name">Nome</label><input id="sheet-name" required></div>
+            <div class="field"><label for="sheet-class">Classe</label><input id="sheet-class" required></div>
+            <div class="field"><label for="sheet-level">Nível</label><input id="sheet-level" type="number" min="1" max="20" required></div>
+            <div class="field"><label for="sheet-race">Raça / Espécie</label><input id="sheet-race"></div>
+            <div class="field"><label for="sheet-background">Antecedente</label><input id="sheet-background"></div>
+            <div class="field"><label for="sheet-alignment">Tendência</label><input id="sheet-alignment" placeholder="Ex.: Neutro e bom"></div>
+          </div>
+          <h4>Atributos</h4>
+          <div class="sheet-abilities">
+            <div class="field"><label for="sheet-for">Força</label><input id="sheet-for" type="number" min="1" max="30" placeholder="10"></div><div class="field"><label for="sheet-des">Destreza</label><input id="sheet-des" type="number" min="1" max="30" placeholder="10"></div><div class="field"><label for="sheet-con">Constituição</label><input id="sheet-con" type="number" min="1" max="30" placeholder="10"></div><div class="field"><label for="sheet-int">Inteligência</label><input id="sheet-int" type="number" min="1" max="30" placeholder="10"></div><div class="field"><label for="sheet-sab">Sabedoria</label><input id="sheet-sab" type="number" min="1" max="30" placeholder="10"></div><div class="field"><label for="sheet-car">Carisma</label><input id="sheet-car" type="number" min="1" max="30" placeholder="10"></div>
+          </div>
+          <h4>Combate e recursos</h4>
+          <div class="form-grid">
+            <div class="field"><label for="sheet-ac">Classe de Armadura</label><input id="sheet-ac" type="number" min="0" max="50"></div>
+            <div class="field"><label for="sheet-initiative">Iniciativa</label><input id="sheet-initiative" placeholder="+0"></div>
+            <div class="field"><label for="sheet-speed">Deslocamento</label><input id="sheet-speed" placeholder="9 m"></div>
+            <div class="field"><label for="sheet-hp">Pontos de vida atuais</label><input id="sheet-hp" type="number" min="0"></div>
+            <div class="field"><label for="sheet-hpmax">Pontos de vida máximos</label><input id="sheet-hpmax" type="number" min="1"></div>
+            <div class="field"><label for="sheet-hitdice">Dados de vida</label><input id="sheet-hitdice" placeholder="1d10"></div>
+            <div class="field"><label for="sheet-proficiency">Bônus de proficiência</label><input id="sheet-proficiency" placeholder="+2"></div>
+            <div class="field"><label for="sheet-inspiration">Inspiração</label><input id="sheet-inspiration" placeholder="Não"></div>
+            <div class="field"><label for="sheet-passive">Percepção passiva</label><input id="sheet-passive" type="number" min="0"></div>
+          </div>
+          <h4>Perícias e salvaguardas</h4>
+          <div class="form-grid">
+            <div class="field"><label for="sheet-saves">Testes de resistência</label><textarea id="sheet-saves" placeholder="Ex.: Força +4, Constituição +5"></textarea></div>
+            <div class="field"><label for="sheet-skills">Perícias</label><textarea id="sheet-skills" placeholder="Ex.: Atletismo +4, Percepção +3"></textarea></div>
+          </div>
+          <h4>Equipamentos e capacidades</h4>
+          <div class="form-grid">
+            <div class="field"><label for="sheet-equipment">Equipamentos e moedas</label><textarea id="sheet-equipment"></textarea></div>
+            <div class="field"><label for="sheet-attacks">Ataques e armas</label><textarea id="sheet-attacks"></textarea></div>
+            <div class="field"><label for="sheet-features">Características e habilidades</label><textarea id="sheet-features"></textarea></div>
+            <div class="field"><label for="sheet-spells">Magias</label><textarea id="sheet-spells"></textarea></div>
+            <div class="field"><label for="sheet-personality">Traços, ideais, vínculos e defeitos</label><textarea id="sheet-personality"></textarea></div>
+            <div class="field"><label for="sheet-story">História</label><textarea id="sheet-story"></textarea></div>
+          </div>
+          <div class="form-actions"><button class="btn" type="submit">Salvar ficha</button><button class="btn btn-outline" type="button" onclick="closeCharacterEditor()">Cancelar</button></div>
+          <div id="sheet-save-message" class="status-message" role="status"></div>
+        </form>
+      </div>
+    </div>
+
     <div class="section-head" style="margin-top:25px"><h3>Biblioteca de heróis</h3></div>
     <div id="characterList"></div>
   </section>
@@ -340,6 +419,7 @@ document.querySelectorAll(".nav[data-page]").forEach(button => {
 
 /* CAMPANHAS: gravação e leitura no Supabase */
 let campaignsCache = [];
+let charactersCache = [];
 
 function setCampaignMessage(message) {
   document.getElementById("campaign-message").textContent = message || "";
@@ -679,6 +759,90 @@ async function assignCharacterCampaign(characterId, campaignId) {
   alert(`Personagem vinculado à campanha "${campaign.nome}" com sucesso.`);
 }
 
+
+/* EDIÇÃO DA FICHA COMPLETA */
+function closeCharacterEditor() {
+  document.getElementById("character-sheet-modal").classList.remove("open");
+  document.body.style.overflow = "";
+}
+
+function editCharacter(id) {
+  const character = charactersCache.find(item => item.id === id);
+  if (!character) {
+    alert("Não foi possível localizar este personagem. Atualize a biblioteca.");
+    return;
+  }
+  const f = character.ficha || {};
+  const values = {
+    "sheet-character-id": character.id, "sheet-name": character.nome, "sheet-class": character.classe,
+    "sheet-level": character.nivel, "sheet-race": f.raca, "sheet-background": f.antecedente,
+    "sheet-alignment": f.tendencia, "sheet-for": f.forca, "sheet-des": f.destreza,
+    "sheet-con": f.constituicao, "sheet-int": f.inteligencia, "sheet-sab": f.sabedoria,
+    "sheet-car": f.carisma, "sheet-ac": f.ca, "sheet-initiative": f.iniciativa,
+    "sheet-speed": f.deslocamento, "sheet-hp": f.pv_atual, "sheet-hpmax": f.pv_maximo,
+    "sheet-hitdice": f.dados_vida, "sheet-proficiency": f.proficiencia, "sheet-inspiration": f.inspiracao,
+    "sheet-passive": f.percepcao_passiva, "sheet-saves": f.resistencias, "sheet-skills": f.pericias,
+    "sheet-equipment": f.equipamentos, "sheet-attacks": f.ataques, "sheet-features": f.caracteristicas,
+    "sheet-spells": f.magias, "sheet-personality": f.personalidade, "sheet-story": f.historia
+  };
+  Object.entries(values).forEach(([field, value]) => {
+    document.getElementById(field).value = value ?? "";
+  });
+  document.getElementById("sheet-save-message").textContent = "";
+  document.getElementById("character-sheet-modal").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+async function saveCharacterSheet(event) {
+  event.preventDefault();
+  const id = document.getElementById("sheet-character-id").value;
+  const current = charactersCache.find(item => item.id === id);
+  if (!current) {
+    alert("Personagem não encontrado. Atualize a página.");
+    return;
+  }
+  const read = field => document.getElementById("sheet-" + field).value.trim();
+  const ficha = {
+    ...(current.ficha || {}),
+    raca: read("race"), antecedente: read("background"), tendencia: read("alignment"),
+    forca: read("for"), destreza: read("des"), constituicao: read("con"),
+    inteligencia: read("int"), sabedoria: read("sab"), carisma: read("car"),
+    ca: read("ac"), iniciativa: read("initiative"), deslocamento: read("speed"),
+    pv_atual: read("hp"), pv_maximo: read("hpmax"), dados_vida: read("hitdice"),
+    proficiencia: read("proficiency"), inspiracao: read("inspiration"),
+    percepcao_passiva: read("passive"), resistencias: read("saves"), pericias: read("skills"),
+    equipamentos: read("equipment"), ataques: read("attacks"), caracteristicas: read("features"),
+    magias: read("spells"), personalidade: read("personality"), historia: read("story")
+  };
+  const updates = {
+    nome: read("name"), classe: read("class"), nivel: Number(read("level")), ficha
+  };
+  if (!updates.nome || !updates.classe || !Number.isInteger(updates.nivel) || updates.nivel < 1 || updates.nivel > 20) {
+    alert("Confira o nome, a classe e o nível do personagem (1 a 20).");
+    return;
+  }
+  const button = document.querySelector("#character-sheet-form button[type='submit']");
+  button.disabled = true;
+  document.getElementById("sheet-save-message").textContent = "Salvando ficha...";
+  const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+  if (userError || !userData.user) {
+    button.disabled = false;
+    document.getElementById("sheet-save-message").textContent = "Sua sessão expirou. Entre novamente.";
+    return;
+  }
+  const { data, error } = await supabaseClient.from("personagens")
+    .update(updates).eq("id", id).eq("usuario_id", userData.user.id).select("id").maybeSingle();
+  button.disabled = false;
+  if (error || !data) {
+    console.error("Erro ao atualizar ficha:", error);
+    document.getElementById("sheet-save-message").textContent = "Não foi possível salvar a ficha. Verifique sua conexão e tente novamente.";
+    return;
+  }
+  closeCharacterEditor();
+  await renderLocalData();
+  alert("Ficha atualizada com sucesso!");
+}
+
 /* PERSONAGENS: SALVOS NO SUPABASE */
 async function addCharacter() {
   const name = document.getElementById("charName").value.trim();
@@ -827,6 +991,8 @@ async function renderLocalData() {
     }
   }
 
+  charactersCache = characters;
+
   document.getElementById("totalCharacters").textContent = characters.length;
   document.getElementById("totalJournal").textContent = journal.length;
 
@@ -849,15 +1015,28 @@ async function renderLocalData() {
             `
             : '<p><strong>Campanha:</strong> Personagem independente</p>';
 
+        const abilityStats = [["FOR",ficha.forca],["DES",ficha.destreza],["CON",ficha.constituicao],["INT",ficha.inteligencia],["SAB",ficha.sabedoria],["CAR",ficha.carisma]];
+        const hasCombat = ficha.ca || ficha.pv_maximo || ficha.deslocamento || ficha.iniciativa;
         return `
           <div class="character">
             <h3>${escapeHTML(c.nome)}</h3>
-            <p>${escapeHTML(ficha.raca || "Raça não informada")} · ${escapeHTML(c.classe)} · Nível ${escapeHTML(c.nivel)}</p>
+            <p>${escapeHTML(ficha.raca || "Raça / espécie não informada")} · ${escapeHTML(c.classe)} · Nível ${escapeHTML(c.nivel)}</p>
             <p>${escapeHTML(ficha.edicao || "D&D 5e")} · ${escapeHTML(ficha.antecedente || "Sem antecedente")}</p>
-            <p>${escapeHTML(ficha.historia || "Sem história registrada.")}</p>
+            <div class="sheet-summary">
+              ${abilityStats.map(([label,value]) => `<div class="sheet-stat"><small>${label}</small><strong>${value ? escapeHTML(value) : "—"}</strong></div>`).join("")}
+            </div>
+            ${hasCombat ? `<div class="sheet-combat">
+              <div><small>CA</small><strong>${escapeHTML(ficha.ca || "—")}</strong></div>
+              <div><small>PV</small><strong>${escapeHTML(ficha.pv_atual || "—")}/${escapeHTML(ficha.pv_maximo || "—")}</strong></div>
+              <div><small>Iniciativa</small><strong>${escapeHTML(ficha.iniciativa || "—")}</strong></div>
+              <div><small>Deslocamento</small><strong>${escapeHTML(ficha.deslocamento || "—")}</strong></div>
+            </div>` : ""}
+            <p>${escapeHTML(ficha.historia || "História ainda não registrada.")}</p>
             ${campaignControl}
-            <button class="btn btn-outline" type="button"
-              onclick="deleteCharacter('${c.id}')">Excluir</button>
+            <div class="sheet-actions">
+              <button class="btn" type="button" onclick="editCharacter('${c.id}')">Editar ficha</button>
+              <button class="btn btn-outline" type="button" onclick="deleteCharacter('${c.id}')">Excluir</button>
+            </div>
           </div>
         `;
       }).join("")
