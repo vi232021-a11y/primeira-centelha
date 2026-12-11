@@ -395,7 +395,12 @@ function renderCampaigns() {
             onclick="deleteCampaign('${escapeHTML(c.id)}')">
             Excluir
           </button>
-        ` : ""}
+        ` : `
+          <button class="btn btn-outline" type="button"
+            onclick="leaveCampaign('${escapeHTML(c.id)}')">
+            Sair
+          </button>
+        `}
       </div>
     `;
   }).join("");
@@ -531,6 +536,47 @@ async function addCampaign() {
   document.getElementById("campDesc").value = "";
 
   setCampaignMessage("Campanha criada com sucesso!");
+  await loadCampaigns();
+}
+
+async function leaveCampaign(id) {
+  const campaign = campaignsCache.find(c => c.id === id);
+  if (!campaign) return;
+
+  const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+  if (userError || !userData.user) {
+    alert("Entre na sua conta para sair da campanha.");
+    return;
+  }
+
+  if (campaign.criador_id === userData.user.id) {
+    alert("O criador não pode sair da própria campanha. Para encerrá-la, use Excluir.");
+    return;
+  }
+
+  if (!confirm(`Deseja realmente sair da campanha "${campaign.nome}"? Seus personagens e registros não serão excluídos por esta ação.`)) return;
+
+  const { data, error } = await supabaseClient
+    .from("participantes")
+    .delete()
+    .eq("campanha_id", id)
+    .eq("usuario_id", userData.user.id)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    console.error("Erro ao sair da campanha:", error);
+    alert("Não foi possível sair da campanha: " + error.message);
+    return;
+  }
+
+  if (!data) {
+    alert("Sua participação não foi localizada. Atualize a lista de campanhas.");
+    await loadCampaigns();
+    return;
+  }
+
+  setCampaignMessage("Você saiu da campanha.");
   await loadCampaigns();
 }
 
