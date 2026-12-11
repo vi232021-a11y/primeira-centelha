@@ -74,6 +74,12 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
 .auth-panel h2{color:var(--wine);text-align:center;font-family:'Playfair Display',serif;font-size:31px}.auth-subtitle,.auth-footer{text-align:center;color:#78685c}
 .auth-panel label{display:block;margin-top:16px;font-size:13px;color:var(--wine);font-weight:600}.auth-panel input{width:100%;padding:12px;margin-top:6px;box-sizing:border-box;background:#fffaf1;border:1px solid #cdbb9d;color:var(--text);border-radius:6px}
 .auth-panel button{width:100%;padding:12px;margin-top:14px;cursor:pointer;background:linear-gradient(135deg,#d7b36e,#bd9149);color:#2c211b;border:1px solid var(--gold);border-radius:6px;font-weight:bold}.auth-panel button:hover{filter:brightness(1.05)}
+.auth-password-row{display:flex;align-items:stretch;gap:7px;margin-top:6px}
+.auth-password-row input{flex:1;min-width:0;margin-top:0}
+.auth-panel .auth-eye{width:48px;flex:0 0 48px;margin-top:0;padding:8px;background:#fffaf1;color:var(--wine);border:1px solid #cdbb9d;font-size:18px}
+.auth-link{display:block;margin:12px auto 0;padding:4px!important;width:auto!important;background:none!important;border:0!important;box-shadow:none!important;color:var(--wine2)!important;text-decoration:underline;font-size:12px}
+.auth-link:hover{filter:none!important;color:var(--terracotta)!important}
+.auth-recovery{margin-top:12px}
 #auth-message{margin-top:14px;color:var(--wine);text-align:center;font-size:12px;min-height:18px}
 @media(max-width:900px){.sidebar{width:225px}main{padding:25px 3%}}
 @media(max-width:750px){.layout{display:block}.sidebar{width:100%;padding:12px 12px 10px}.sidebar:after{inset:5px}.brand{padding:5px 5px 12px}.brand .symbol{font-size:22px}.brand h1{font-size:23px;margin:3px}.brand p{font-size:8px}.menu-label{display:none}.nav{display:inline-flex;width:auto;padding:9px 10px;font-size:11px;margin:2px}.sidebar-bottom{display:block;margin-top:9px;padding:9px 5px}.sidebar-bottom small{display:none}#auth-logout{display:flex;width:100%;justify-content:center;margin:0 0 4px}main{padding:20px 15px}.topbar{margin-bottom:20px}.hero{padding:27px 22px}.hero h2{font-size:26px}.hero:after{font-size:115px;right:2%}.stats{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.dice-grid{grid-template-columns:repeat(2,1fr)}}
@@ -260,13 +266,36 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
 ">
   Verificando armazenamento e sessão...
 </div>
-    <label for="auth-email">E-mail</label>
-    <input id="auth-email" type="email" autocomplete="email" placeholder="seu@email.com">
-    <label for="auth-password">Senha</label>
-    <input id="auth-password" type="password" autocomplete="current-password" placeholder="Sua senha">
-    <button id="auth-login" type="button">Entrar</button>
-    <button id="auth-register" type="button">Criar conta</button>
-    <p class="auth-footer">Sua jornada começa com uma nova conta.</p>
+    <div id="auth-login-view">
+      <label for="auth-email">E-mail</label>
+      <input id="auth-email" type="email" autocomplete="email" placeholder="seu@email.com">
+      <label for="auth-password">Senha</label>
+      <div class="auth-password-row">
+        <input id="auth-password" type="password" autocomplete="current-password" placeholder="Sua senha">
+        <button id="auth-toggle-password" class="auth-eye" type="button" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha">◉</button>
+      </div>
+      <button id="auth-login" type="button">Entrar</button>
+      <button id="auth-register" type="button">Criar conta</button>
+      <button id="auth-forgot-password" class="auth-link" type="button">Esqueci minha senha</button>
+      <p class="auth-footer">Sua jornada começa com uma nova conta.</p>
+    </div>
+    <div id="auth-recovery-view" class="auth-recovery" style="display:none;">
+      <h3 id="auth-recovery-title" style="text-align:center;">Recuperar senha</h3>
+      <p class="auth-subtitle" id="auth-recovery-description">Informe seu e-mail para receber um link seguro de recuperação.</p>
+      <div id="auth-recovery-request">
+        <label for="auth-recovery-email">E-mail cadastrado</label>
+        <input id="auth-recovery-email" type="email" autocomplete="email" placeholder="seu@email.com">
+        <button id="auth-send-recovery" type="button">Enviar link de recuperação</button>
+      </div>
+      <div id="auth-recovery-update" style="display:none;">
+        <label for="auth-new-password">Nova senha</label>
+        <input id="auth-new-password" type="password" autocomplete="new-password" placeholder="Digite a nova senha">
+        <label for="auth-confirm-password">Confirmar nova senha</label>
+        <input id="auth-confirm-password" type="password" autocomplete="new-password" placeholder="Digite novamente a nova senha">
+        <button id="auth-save-password" type="button">Salvar nova senha</button>
+      </div>
+      <button id="auth-back-to-login" class="auth-link" type="button">Voltar para entrar</button>
+    </div>
   </div>
 </div>
 
@@ -713,6 +742,14 @@ const authMessage = document.getElementById("auth-message");
 const loginButton = document.getElementById("auth-login");
 const registerButton = document.getElementById("auth-register");
 const logoutButton = document.getElementById("auth-logout");
+const authLoginView = document.getElementById("auth-login-view");
+const authRecoveryView = document.getElementById("auth-recovery-view");
+const authRecoveryEmail = document.getElementById("auth-recovery-email");
+const authRecoveryRequest = document.getElementById("auth-recovery-request");
+const authRecoveryUpdate = document.getElementById("auth-recovery-update");
+const authNewPassword = document.getElementById("auth-new-password");
+const authConfirmPassword = document.getElementById("auth-confirm-password");
+const authTogglePassword = document.getElementById("auth-toggle-password");
 
 // Permite enviar o login pela tecla Enter em qualquer campo de autenticação.
 [authEmail, authPassword].forEach(input => {
@@ -727,6 +764,32 @@ const logoutButton = document.getElementById("auth-logout");
 function showAuthMessage(message) {
   authMessage.textContent = message || "";
 }
+
+function showLoginView(message = "") {
+  authLoginView.style.display = "block";
+  authRecoveryView.style.display = "none";
+  authRecoveryRequest.style.display = "block";
+  authRecoveryUpdate.style.display = "none";
+  authPassword.value = "";
+  authNewPassword.value = "";
+  authConfirmPassword.value = "";
+  authPassword.type = "password";
+  authTogglePassword.textContent = "◉";
+  authTogglePassword.setAttribute("aria-label", "Mostrar senha");
+  authTogglePassword.setAttribute("aria-pressed", "false");
+  showAuthMessage(message);
+}
+
+function showRecoveryView() {
+  authLoginView.style.display = "none";
+  authRecoveryView.style.display = "block";
+  authRecoveryRequest.style.display = "none";
+  authRecoveryUpdate.style.display = "block";
+  document.getElementById("auth-recovery-title").textContent = "Criar nova senha";
+  document.getElementById("auth-recovery-description").textContent = "Defina e confirme sua nova senha.";
+  showAuthMessage("");
+}
+
 let authDiagnosticRunId = 0;
 
 async function updateAuthDiagnostic(session, error, eventName) {
@@ -892,6 +955,12 @@ function scheduleAuthenticatedLoad(user) {
 function applyAuthState(event, session) {
   updateAuthDiagnostic(session || null, null, event);
 
+  if (event === "PASSWORD_RECOVERY" && session?.user?.id) {
+    authScreen.style.display = "flex";
+    showRecoveryView();
+    return;
+  }
+
   if (session?.user?.id) {
     const userId = session.user.id;
     authScreen.style.display = "none";
@@ -930,6 +999,78 @@ function updateUserAvatar(user) {
   document.getElementById("user-avatar").textContent =
     email ? email.charAt(0).toUpperCase() : "M";
 }
+
+authTogglePassword.addEventListener("click", () => {
+  const isHidden = authPassword.type === "password";
+  authPassword.type = isHidden ? "text" : "password";
+  authTogglePassword.textContent = isHidden ? "◎" : "◉";
+  authTogglePassword.setAttribute("aria-label", isHidden ? "Ocultar senha" : "Mostrar senha");
+  authTogglePassword.setAttribute("aria-pressed", String(isHidden));
+});
+
+document.getElementById("auth-forgot-password").addEventListener("click", () => {
+  authRecoveryEmail.value = authEmail.value.trim();
+  authLoginView.style.display = "none";
+  authRecoveryView.style.display = "block";
+  authRecoveryRequest.style.display = "block";
+  authRecoveryUpdate.style.display = "none";
+  document.getElementById("auth-recovery-title").textContent = "Recuperar senha";
+  document.getElementById("auth-recovery-description").textContent = "Informe seu e-mail para receber um link seguro de recuperação.";
+  showAuthMessage("");
+});
+
+document.getElementById("auth-back-to-login").addEventListener("click", () => {
+  showLoginView();
+});
+
+document.getElementById("auth-send-recovery").addEventListener("click", async () => {
+  const email = authRecoveryEmail.value.trim();
+  if (!email) {
+    showAuthMessage("Informe o e-mail cadastrado.");
+    authRecoveryEmail.focus();
+    return;
+  }
+  const sendButton = document.getElementById("auth-send-recovery");
+  sendButton.disabled = true;
+  showAuthMessage("Enviando solicitação...");
+  const redirectTo = window.location.origin + window.location.pathname;
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+  sendButton.disabled = false;
+  if (error) {
+    showAuthMessage("Não foi possível solicitar a recuperação: " + error.message);
+    return;
+  }
+  showAuthMessage("Se houver uma conta cadastrada com esse e-mail, enviaremos um link de recuperação. Verifique também a caixa de spam.");
+});
+
+document.getElementById("auth-save-password").addEventListener("click", async () => {
+  const password = authNewPassword.value;
+  const confirmation = authConfirmPassword.value;
+  if (password.length < 6) {
+    showAuthMessage("A nova senha deve ter pelo menos 6 caracteres.");
+    return;
+  }
+  if (password !== confirmation) {
+    showAuthMessage("As senhas digitadas não coincidem.");
+    authConfirmPassword.focus();
+    return;
+  }
+  const saveButton = document.getElementById("auth-save-password");
+  saveButton.disabled = true;
+  showAuthMessage("Atualizando sua senha...");
+  const { error } = await supabaseClient.auth.updateUser({ password });
+  saveButton.disabled = false;
+  if (error) {
+    showAuthMessage("Não foi possível atualizar a senha: " + error.message);
+    return;
+  }
+  const { error: signOutError } = await supabaseClient.auth.signOut();
+  if (signOutError) {
+    showAuthMessage("Senha atualizada. Encerre a sessão e entre novamente com a nova senha.");
+    return;
+  }
+  showLoginView("Senha atualizada com sucesso. Entre usando sua nova senha.");
+});
 
 registerButton.addEventListener("click", async () => {
   const email = authEmail.value.trim();
@@ -1017,6 +1158,7 @@ logoutButton.addEventListener("click", async () => {
 
   showAuthMessage("Você saiu da sua conta.");
   authScreen.style.display = "flex";
+  showLoginView();
 });
 
 /* INICIALIZAÇÃO
