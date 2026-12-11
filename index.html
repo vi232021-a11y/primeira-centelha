@@ -554,7 +554,19 @@ async function leaveCampaign(id) {
     return;
   }
 
-  if (!confirm(`Deseja realmente sair da campanha "${campaign.nome}"? Seus personagens e registros não serão excluídos por esta ação.`)) return;
+  if (!confirm(`Deseja realmente sair da campanha "${campaign.nome}"? Seu personagem será desvinculado e continuará na sua biblioteca. Nenhum personagem será excluído.`)) return;
+
+  const { error: unlinkError } = await supabaseClient
+    .from("personagens")
+    .update({ campanha_id: null })
+    .eq("campanha_id", id)
+    .eq("usuario_id", userData.user.id);
+
+  if (unlinkError) {
+    console.error("Erro ao desvincular personagens:", unlinkError);
+    alert("Não foi possível preparar a saída da campanha. Sua participação foi mantida. Detalhe: " + unlinkError.message);
+    return;
+  }
 
   const { data, error } = await supabaseClient
     .from("participantes")
@@ -566,18 +578,21 @@ async function leaveCampaign(id) {
 
   if (error) {
     console.error("Erro ao sair da campanha:", error);
-    alert("Não foi possível sair da campanha: " + error.message);
+    alert("Os personagens foram preservados na biblioteca, mas não foi possível concluir a saída. Atualize a página e tente novamente. Detalhe: " + error.message);
+    await renderLocalData();
     return;
   }
 
   if (!data) {
-    alert("Sua participação não foi localizada. Atualize a lista de campanhas.");
+    alert("Sua participação não foi localizada. Os personagens continuam na biblioteca.");
     await loadCampaigns();
+    await renderLocalData();
     return;
   }
 
-  setCampaignMessage("Você saiu da campanha.");
+  setCampaignMessage("Você saiu da campanha. Seus personagens continuam na biblioteca como independentes.");
   await loadCampaigns();
+  await renderLocalData();
 }
 
 async function deleteCampaign(id) {
@@ -616,10 +631,53 @@ async function deleteCampaign(id) {
     return;
   }
 
-  setCampaignMessage("Campanha excluída.");
+  setCampaignMessage("Campanha excluída. Os personagens vinculados foram preservados na biblioteca.");
   await loadCampaigns();
+  await renderLocalData();
 }
 
+
+/* VINCULAÇÃO DE PERSONAGENS A UMA ÚNICA CAMPANHA */
+async function assignCharacterCampaign(characterId, campaignId) {
+  if (!campaignId) return;
+
+  const campaign = campaignsCache.find(c => c.id === campaignId);
+  if (!campaign) {
+    alert("Campanha não encontrada ou você não participa dela. Atualize a página e tente novamente.");
+    await loadCampaigns();
+    return;
+  }
+
+  const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+  if (userError || !userData.user) {
+    alert("Entre na sua conta para vincular um personagem.");
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("personagens")
+    .update({ campanha_id: campaignId })
+    .eq("id", characterId)
+    .eq("usuario_id", userData.user.id)
+    .is("campanha_id", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    console.error("Erro ao vincular personagem:", error);
+    alert("Não foi possível vincular o personagem. Verifique se você ainda participa da campanha. Detalhe: " + error.message);
+    return;
+  }
+
+  if (!data) {
+    alert("Este personagem já está vinculado a uma campanha ou não pertence à sua conta. Atualize a lista.");
+    await renderLocalData();
+    return;
+  }
+
+  await renderLocalData();
+  alert(`Personagem vinculado à campanha "${campaign.nome}" com sucesso.`);
+}
 
 /* PERSONAGENS: SALVOS NO SUPABASE */
 async function addCharacter() {
@@ -775,6 +833,21 @@ async function renderLocalData() {
   document.getElementById("characterList").innerHTML = characters.length
     ? characters.map(c => {
         const ficha = c.ficha || {};
+        const linkedCampaign = campaignsCache.find(campaign => campaign.id === c.campanha_id);
+
+        const campaignControl = c.campanha_id
+          ? `<p><strong>Campanha:</strong> ${escapeHTML(linkedCampaign?.nome || "Vínculo registrado")}</p>`
+          : campaignsCache.length
+            ? `
+              <div class="field" style="margin-top:12px">
+                <label for="character-campaign-${c.id}">Vincular a uma campanha</label>
+                <select id="character-campaign-${c.id}" onchange="assignCharacterCampaign('${c.id}', this.value)">
+                  <option value="">Personagem independente</option>
+                  ${campaignsCache.map(campaign => `<option value="${campaign.id}">${escapeHTML(campaign.nome)}</option>`).join("")}
+                </select>
+              </div>
+            `
+            : '<p><strong>Campanha:</strong> Personagem independente</p>';
 
         return `
           <div class="character">
@@ -782,6 +855,7 @@ async function renderLocalData() {
             <p>${escapeHTML(ficha.raca || "Raça não informada")} · ${escapeHTML(c.classe)} · Nível ${escapeHTML(c.nivel)}</p>
             <p>${escapeHTML(ficha.edicao || "D&D 5e")} · ${escapeHTML(ficha.antecedente || "Sem antecedente")}</p>
             <p>${escapeHTML(ficha.historia || "Sem história registrada.")}</p>
+            ${campaignControl}
             <button class="btn btn-outline" type="button"
               onclick="deleteCharacter('${c.id}')">Excluir</button>
           </div>
