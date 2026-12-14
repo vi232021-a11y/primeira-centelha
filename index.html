@@ -82,6 +82,16 @@ h2{font-size:29px;margin:0 0 8px;color:var(--wine)}h3{font-size:19px;color:var(-
 .sheet-editor .sheet-abilities{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .sheet-editor .sheet-abilities .field{background:#eadcc5;padding:9px;border:1px solid #cdbb9d;border-radius:7px}
 .sheet-editor .sheet-abilities input{text-align:center;font-weight:700;font-size:18px}
+.sheet-live-panel{margin-top:14px;padding:13px;background:#eadcc5;border:1px solid #cdbb9d;border-radius:7px}
+.sheet-modifiers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:9px}
+.sheet-modifiers span{display:block;text-align:center;background:#fffaf1;border:1px solid #cdbb9d;border-radius:5px;padding:8px 3px;font-size:12px}
+.sheet-modifiers b{display:block;color:#592d2c;font-size:17px}
+.sheet-roll-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sheet-roll-actions .btn{font-size:10px;padding:8px}
+.sheet-hp-controls{display:flex;gap:5px;align-items:center}
+.sheet-hp-controls input{min-width:0}
+.sheet-hp-controls button{padding:8px 12px;flex:0 0 auto}
+@media(max-width:700px){.sheet-modifiers{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.sheet-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.sheet-combat{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet-editor{padding:16px}.sheet-editor .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet-editor .sheet-abilities{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){.sheet-editor .form-grid{grid-template-columns:1fr}}
 
@@ -225,12 +235,26 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
           <div class="sheet-abilities">
             <div class="field"><label for="sheet-for">Força</label><input id="sheet-for" type="number" min="1" max="30" placeholder="10"></div><div class="field"><label for="sheet-des">Destreza</label><input id="sheet-des" type="number" min="1" max="30" placeholder="10"></div><div class="field"><label for="sheet-con">Constituição</label><input id="sheet-con" type="number" min="1" max="30" placeholder="10"></div><div class="field"><label for="sheet-int">Inteligência</label><input id="sheet-int" type="number" min="1" max="30" placeholder="10"></div><div class="field"><label for="sheet-sab">Sabedoria</label><input id="sheet-sab" type="number" min="1" max="30" placeholder="10"></div><div class="field"><label for="sheet-car">Carisma</label><input id="sheet-car" type="number" min="1" max="30" placeholder="10"></div>
           </div>
+          <div class="sheet-live-panel">
+            <strong>Modificadores calculados</strong>
+            <div id="sheet-modifiers" class="sheet-modifiers">Preencha os atributos para calcular.</div>
+            <div class="sheet-roll-actions">
+              <button class="btn btn-outline" type="button" onclick="rollAbilityCheck('for','Força')">Teste de Força</button>
+              <button class="btn btn-outline" type="button" onclick="rollAbilityCheck('des','Destreza')">Teste de Destreza</button>
+              <button class="btn btn-outline" type="button" onclick="rollAbilityCheck('con','Constituição')">Teste de Constituição</button>
+              <button class="btn btn-outline" type="button" onclick="rollAbilityCheck('int','Inteligência')">Teste de Inteligência</button>
+              <button class="btn btn-outline" type="button" onclick="rollAbilityCheck('sab','Sabedoria')">Teste de Sabedoria</button>
+              <button class="btn btn-outline" type="button" onclick="rollAbilityCheck('car','Carisma')">Teste de Carisma</button>
+            </div>
+            <p id="sheet-roll-result" class="status-message" role="status">Os testes usam 1d20 + modificador do atributo. Proficiência ainda será configurada por perícia.</p>
+            <p id="sheet-proficiency-hint" class="status-message"></p>
+          </div>
           <h4>Combate e recursos</h4>
           <div class="form-grid">
             <div class="field"><label for="sheet-ac">Classe de Armadura</label><input id="sheet-ac" type="number" min="0" max="50"></div>
             <div class="field"><label for="sheet-initiative">Iniciativa</label><input id="sheet-initiative" placeholder="+0"></div>
             <div class="field"><label for="sheet-speed">Deslocamento</label><input id="sheet-speed" placeholder="9 m"></div>
-            <div class="field"><label for="sheet-hp">Pontos de vida atuais</label><input id="sheet-hp" type="number" min="0"></div>
+            <div class="field"><label for="sheet-hp">Pontos de vida atuais</label><div class="sheet-hp-controls"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(-1)">−</button><input id="sheet-hp" type="number" min="0"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(1)">+</button></div></div>
             <div class="field"><label for="sheet-hpmax">Pontos de vida máximos</label><input id="sheet-hpmax" type="number" min="1"></div>
             <div class="field"><label for="sheet-hitdice">Dados de vida</label><input id="sheet-hitdice" placeholder="1d10"></div>
             <div class="field"><label for="sheet-proficiency">Bônus de proficiência</label><input id="sheet-proficiency" placeholder="+2"></div>
@@ -789,10 +813,45 @@ function editCharacter(id) {
     document.getElementById(field).value = value ?? "";
   });
   document.getElementById("sheet-save-message").textContent = "";
+  document.getElementById("sheet-roll-result").textContent = "Os testes usam 1d20 + modificador do atributo. Proficiência ainda será configurada por perícia.";
+  updateSheetCalculations();
   document.getElementById("character-sheet-modal").classList.add("open");
   document.body.style.overflow = "hidden";
 }
 
+function abilityModifier(score) {
+  const value = Number(score);
+  return Number.isFinite(value) && value >= 1 && value <= 30 ? Math.floor((value - 10) / 2) : null;
+}
+function formatModifier(value) {
+  return value === null ? "—" : (value >= 0 ? "+" : "") + value;
+}
+function updateSheetCalculations() {
+  const abilities = [["for","FOR"],["des","DES"],["con","CON"],["int","INT"],["sab","SAB"],["car","CAR"]];
+  document.getElementById("sheet-modifiers").innerHTML = abilities.map(([key,label]) => {
+    const modifier = abilityModifier(document.getElementById("sheet-" + key).value);
+    return "<span>" + label + "<b>" + formatModifier(modifier) + "</b></span>";
+  }).join("");
+  const level = Number(document.getElementById("sheet-level").value);
+  const proficiency = Number.isInteger(level) && level >= 1 && level <= 20 ? 2 + Math.floor((level - 1) / 4) : null;
+  document.getElementById("sheet-proficiency-hint").textContent = proficiency === null ? "Informe um nível entre 1 e 20." : "Bônus de proficiência sugerido para o nível " + level + ": +" + proficiency + ". O campo manual da ficha não será alterado automaticamente.";
+}
+function rollAbilityCheck(key, label) {
+  const modifier = abilityModifier(document.getElementById("sheet-" + key).value);
+  const result = document.getElementById("sheet-roll-result");
+  if (modifier === null) { result.textContent = "Informe um valor válido para " + label + " antes de rolar."; return; }
+  const die = Math.floor(Math.random() * 20) + 1;
+  result.textContent = label + ": d20 (" + die + ") " + (modifier >= 0 ? "+ " : "− ") + Math.abs(modifier) + " = " + (die + modifier) + ".";
+}
+function adjustSheetHP(amount) {
+  const current = document.getElementById("sheet-hp");
+  const maximum = Number(document.getElementById("sheet-hpmax").value);
+  const value = Number(current.value);
+  if (current.value.trim() === "" || !Number.isFinite(value)) { document.getElementById("sheet-save-message").textContent = "Informe os PV atuais antes de ajustá-los."; return; }
+  const upper = Number.isFinite(maximum) && maximum > 0 ? maximum : Number.MAX_SAFE_INTEGER;
+  current.value = Math.max(0, Math.min(upper, value + amount));
+}
+["for","des","con","int","sab","car","level"].forEach(key => document.getElementById("sheet-" + key).addEventListener("input", updateSheetCalculations));
 async function saveCharacterSheet(event) {
   event.preventDefault();
   const id = document.getElementById("sheet-character-id").value;
