@@ -261,7 +261,7 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
           <h4>Combate e recursos</h4>
           <div class="form-grid">
             <div class="field"><label for="sheet-ac">Classe de Armadura</label><input id="sheet-ac" type="number" min="0" max="50"></div>
-            <div class="field"><label for="sheet-initiative">Iniciativa</label><input id="sheet-initiative" placeholder="+0"></div>
+            <div class="field"><label for="sheet-initiative">Iniciativa</label><input id="sheet-initiative" placeholder="+0"><button class="btn btn-outline" type="button" onclick="rollSheetInitiative()">Rolar iniciativa</button><small id="sheet-initiative-result" class="status-message" role="status">Rola 1d20 + modificador de Destreza.</small></div>
             <div class="field"><label for="sheet-speed">Deslocamento</label><input id="sheet-speed" placeholder="9 m"></div>
             <div class="field"><label for="sheet-hp">Pontos de vida atuais</label><div class="sheet-hp-controls"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(-1)">−</button><input id="sheet-hp" type="number" min="0"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(1)">+</button></div></div>
             <div class="field"><label for="sheet-hpmax">Pontos de vida máximos</label><input id="sheet-hpmax" type="number" min="1"></div>
@@ -269,6 +269,25 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
             <div class="field"><label for="sheet-proficiency">Bônus de proficiência</label><input id="sheet-proficiency" placeholder="+2"></div>
             <div class="field"><label for="sheet-inspiration">Inspiração</label><input id="sheet-inspiration" placeholder="Não"></div>
             <div class="field"><label for="sheet-passive">Percepção passiva</label><input id="sheet-passive" type="number" min="0"></div>
+          </div>
+          <h4>Condições de combate</h4>
+          <p class="status-message">Marque as condições atualmente aplicadas ao personagem. Esta versão registra os estados, mas não aplica penalidades automaticamente.</p>
+          <div id="sheet-conditions" class="sheet-check-grid sheet-proficiency-group">
+            <label class="sheet-check-item"><input type="checkbox" data-condition="cego"> Cego</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="encantado"> Encantado</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="surdo"> Surdo</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="amedrontado"> Amedrontado</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="agarrado"> Agarrado</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="incapacitado"> Incapacitado</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="invisivel"> Invisível</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="paralisado"> Paralisado</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="petrificado"> Petrificado</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="envenenado"> Envenenado</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="caido"> Caído</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="impedido"> Impedido</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="atordoado"> Atordoado</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="inconsciente"> Inconsciente</label>
+            <label class="sheet-check-item"><input type="checkbox" data-condition="exaustao"> Exaustão</label>
           </div>
           <h4>Perícias e salvaguardas</h4>
           <p class="status-message">Marque as proficiências do personagem. Os bônus serão calculados automaticamente conforme o atributo e o nível.</p>
@@ -831,6 +850,8 @@ function editCharacter(id) {
   document.getElementById("sheet-save-message").textContent = "";
   document.getElementById("sheet-roll-result").textContent = "Os testes usam 1d20 + modificador do atributo.";
   renderSheetProficiencies(f.proficiencias || {});
+  document.querySelectorAll("[data-condition]").forEach(input => { input.checked = Array.isArray(f.condicoes) && f.condicoes.includes(input.dataset.condition); });
+  document.getElementById("sheet-initiative-result").textContent = "Rola 1d20 + modificador de Destreza.";
   document.getElementById("sheet-proficiency-result").textContent = "Selecione uma perícia ou salvaguarda para realizar uma rolagem.";
   updateSheetCalculations();
   document.getElementById("character-sheet-modal").classList.add("open");
@@ -890,6 +911,15 @@ function rollProficientCheck(type,key) {
     (bonus ? " + " + bonus + " de proficiência" : " + 0 de proficiência") +
     " = " + total + (proficient ? " (proficiente)." : " (sem proficiência).");
 }
+function rollSheetInitiative() {
+  const modifier = abilityModifier(document.getElementById("sheet-des").value);
+  const result = document.getElementById("sheet-initiative-result");
+  if (modifier === null) { result.textContent = "Informe um valor válido de Destreza antes de rolar."; return; }
+  const die = Math.floor(Math.random() * 20) + 1;
+  const total = die + modifier;
+  document.getElementById("sheet-initiative").value = formatModifier(total);
+  result.textContent = "Iniciativa: d20 (" + die + ") " + formatModifier(modifier) + " = " + total + ". Resultado preenchido no campo Iniciativa; salve a ficha para registrar.";
+}
 function abilityModifier(score) {
   const value = Number(score);
   return Number.isFinite(value) && value >= 1 && value <= 30 ? Math.floor((value - 10) / 2) : null;
@@ -945,6 +975,7 @@ async function saveCharacterSheet(event) {
       salvaguardas: Array.from(document.querySelectorAll("[data-save-prof]:checked")).map(el => el.dataset.saveProf),
       pericias: Array.from(document.querySelectorAll("[data-skill-prof]:checked")).map(el => el.dataset.skillProf)
     },
+    condicoes: Array.from(document.querySelectorAll("[data-condition]:checked")).map(el => el.dataset.condition),
     equipamentos: read("equipment"), ataques: read("attacks"), caracteristicas: read("features"),
     magias: read("spells"), personalidade: read("personality"), historia: read("story")
   };
