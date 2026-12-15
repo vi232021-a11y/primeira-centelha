@@ -479,6 +479,7 @@ document.querySelectorAll(".nav[data-page]").forEach(button => {
 /* CAMPANHAS: gravação e leitura no Supabase */
 let campaignsCache = [];
 let charactersCache = [];
+let sheetHPSaveQueue = Promise.resolve();
 
 function setCampaignMessage(message) {
   document.getElementById("campaign-message").textContent = message || "";
@@ -951,6 +952,37 @@ function adjustSheetHP(amount) {
   if (current.value.trim() === "" || !Number.isFinite(value)) { document.getElementById("sheet-save-message").textContent = "Informe os PV atuais antes de ajustá-los."; return; }
   const upper = Number.isFinite(maximum) && maximum > 0 ? maximum : Number.MAX_SAFE_INTEGER;
   current.value = Math.max(0, Math.min(upper, value + amount));
+  queueSheetHPSave(document.getElementById("sheet-character-id").value);
+}
+function queueSheetHPSave(characterId) {
+  sheetHPSaveQueue = sheetHPSaveQueue.then(async () => {
+    const status = document.getElementById("sheet-save-message");
+    const currentHP = document.getElementById("sheet-hp");
+    const character = charactersCache.find(item => item.id === characterId);
+    if (!character || !currentHP || document.getElementById("sheet-character-id").value !== characterId) return;
+    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+    if (userError || !userData.user) {
+      status.textContent = "PV alterados na tela, mas não salvos: entre novamente na sua conta.";
+      return;
+    }
+    const hpValue = currentHP.value.trim();
+    const updatedSheet = { ...(character.ficha || {}), pv_atual: hpValue };
+    status.textContent = "Salvando pontos de vida...";
+    const { data, error } = await supabaseClient.from("personagens")
+      .update({ ficha: updatedSheet })
+      .eq("id", characterId).eq("usuario_id", userData.user.id)
+      .select("id").maybeSingle();
+    if (error || !data) {
+      console.error("Erro ao salvar pontos de vida:", error);
+      status.textContent = "Não foi possível salvar os PV automaticamente. Use Salvar ficha para tentar novamente.";
+      return;
+    }
+    character.ficha = updatedSheet;
+    status.textContent = "Pontos de vida salvos automaticamente.";
+  }).catch(error => {
+    console.error("Erro inesperado ao salvar PV:", error);
+    document.getElementById("sheet-save-message").textContent = "Falha ao salvar os PV automaticamente. Tente salvar a ficha manualmente.";
+  });
 }
 ["for","des","con","int","sab","car","level"].forEach(key => document.getElementById("sheet-" + key).addEventListener("input", updateSheetCalculations));
 async function saveCharacterSheet(event) {
