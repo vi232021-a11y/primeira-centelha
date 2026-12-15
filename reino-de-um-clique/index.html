@@ -107,7 +107,7 @@ header{max-width:1180px;margin:auto;padding:26px 18px 12px;text-align:center}h1{
  <h2>CONSTRUÇÕES</h2>
  <div class="buildings" id="buildings"></div>
  <button class="upgrade" id="toolUpgrade"><strong>⚒ Ferramentas melhores</strong><small id="toolInfo">Aumenta em +1 moeda por clique.</small></button>
- <div class="footer"><span>Seu progresso é salvo neste navegador.</span><button id="resetBtn">Recomeçar</button></div>
+ <div class="footer"><span>Seu progresso é salvo na sua conta.</span><button id="resetBtn">Recomeçar</button></div>
 </aside>
 </div>
 </main>
@@ -173,7 +173,7 @@ function render(){
 function buy(id){const d=defs.find(x=>x.id===id),c=cost(d);if(s.coins<c)return;s.coins-=c;s.counts[id]=(s.counts[id]||0)+1;save();render();notify(d.name+' construída!')}
 $('workBtn').addEventListener('click',()=>{s.coins+=s.clickPower;s.total+=s.clickPower;save();render();$('message').textContent='O trabalho rende frutos. Continue expandindo!'});
 $('toolUpgrade').addEventListener('click',()=>{const c=Math.ceil(50*Math.pow(2.1,s.toolLevel));if(s.coins<c)return;s.coins-=c;s.toolLevel++;s.clickPower++;save();render();notify('Ferramentas aprimoradas!')});
-$('resetBtn').addEventListener('click',()=>{if(!confirm('Apagar todo o progresso deste navegador e começar novamente?'))return;localStorage.removeItem('reinoCliqueSave');s=fresh();save();render();notify('Um novo reino começa!')});
+$('resetBtn').addEventListener('click',()=>{if(!confirm('Apagar todo o progresso desta conta e começar novamente? Esta ação não pode ser desfeita.'))return;s=fresh();save();render();await saveRemote(true);notify('Um novo reino começa!')});
 async function enterGame(){
  $('authGate').hidden=true;$('gameApp').hidden=false;
  $('accountLabel').textContent=(profile?.ruler_title&&profile?.ruler_name?profile.ruler_title+' '+profile.ruler_name+' · ':'')+(currentUser.email||'Conta conectada');
@@ -217,6 +217,7 @@ $('forgotBtn').addEventListener('click',async()=>{
  authMessage(error?error.message:'Se o endereço estiver cadastrado, você receberá um link de recuperação.');
 });
 $('logoutBtn').addEventListener('click',async()=>{await saveRemote(true);await supabase.auth.signOut();currentUser=null;profile=null;$('gameApp').hidden=true;$('authGate').hidden=false;$('authTitle').textContent='ENTRAR NO REINO';$('authIntro').textContent='Entre ou crie sua conta para salvar seu reino com segurança.';$('authFields').hidden=false;$('authActions').hidden=false;$('forgotBtn').hidden=false;$('rulerFields').hidden=true;$('rulerActions').hidden=true;authMessage('Você saiu da sua conta.')});
+['authEmail','authPassword'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()}));
 async function boot(){
  const {data:{session}}=await supabase.auth.getSession();
  if(session){await afterLogin(session.user)}
