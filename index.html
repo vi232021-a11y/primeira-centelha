@@ -265,7 +265,7 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
             <div class="field"><label for="sheet-speed">Deslocamento</label><input id="sheet-speed" placeholder="9 m"></div>
             <div class="field"><label for="sheet-hp">Pontos de vida atuais</label><div class="sheet-hp-controls"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(-1)">−</button><input id="sheet-hp" type="number" min="0"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(1)">+</button></div><small id="sheet-hp-save-message" class="status-message" role="status">Os ajustes de PV serão salvos automaticamente.</small></div>
             <div class="field"><label for="sheet-hpmax">Pontos de vida máximos</label><input id="sheet-hpmax" type="number" min="1"></div>
-            <div class="field"><label for="sheet-temp-hp">Pontos de vida temporários</label><input id="sheet-temp-hp" type="number" min="0" value="0"></div>
+            <div class="field"><label for="sheet-temp-hp">Pontos de vida temporários</label><input id="sheet-temp-hp" type="number" min="0" value="0"><small class="status-message">PV temporários não se acumulam: ao receber novos, escolha manter os atuais ou substituí-los.</small></div>
             <div class="field"><label>Testes contra a morte</label>
               <div class="sheet-hp-controls"><button class="btn btn-outline" type="button" onclick="rollDeathSave()">Rolar d20</button><span id="sheet-death-result" class="status-message" role="status">0 sucessos · 0 falhas</span></div>
               <small class="status-message">Ao atingir 3 sucessos, o personagem fica estável. Ao atingir 3 falhas, morre. Um 1 natural conta como duas falhas; um 20 natural recupera 1 PV.</small>
@@ -1002,6 +1002,14 @@ function adjustDeathSave(type, amount) {
   queueDeathSavePersist();
 }
 function rollDeathSave() {
+  if (Number(document.getElementById("sheet-hp").value) > 0) {
+    document.getElementById("sheet-death-result").textContent = "Testes contra a morte só são realizados com 0 pontos de vida.";
+    return;
+  }
+  if (Number(document.getElementById("sheet-death-success").textContent) >= 3 || Number(document.getElementById("sheet-death-failure").textContent) >= 3) {
+    document.getElementById("sheet-death-result").textContent = "O personagem já atingiu o limite de sucessos ou falhas. Não role novamente.";
+    return;
+  }
   const die = Math.floor(Math.random() * 20) + 1;
   const success = document.getElementById("sheet-death-success");
   const failure = document.getElementById("sheet-death-failure");
@@ -1032,6 +1040,12 @@ function adjustSheetHP(amount) {
   if (current.value.trim() === "" || !Number.isFinite(value)) { document.getElementById("sheet-save-message").textContent = "Informe os PV atuais antes de ajustá-los."; return; }
   const upper = Number.isFinite(maximum) && maximum > 0 ? maximum : Number.MAX_SAFE_INTEGER;
   current.value = Math.max(0, Math.min(upper, value + amount));
+  if (value <= 0 && Number(current.value) > 0) {
+    document.getElementById("sheet-death-success").textContent = "0";
+    document.getElementById("sheet-death-failure").textContent = "0";
+    updateDeathSaveStatus();
+    queueDeathSavePersist();
+  }
   queueSheetHPSave(document.getElementById("sheet-character-id").value);
 }
 function queueSheetHPSave(characterId) {
