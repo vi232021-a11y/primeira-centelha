@@ -963,11 +963,43 @@ function updateDeathSaveStatus() {
   const status = success >= 3 ? "Personagem estável." : failure >= 3 ? "Três falhas: personagem morto." : success + " sucessos · " + failure + " falhas";
   document.getElementById("sheet-death-result").textContent = status;
 }
+function queueDeathSavePersist() {
+  const characterId = document.getElementById("sheet-character-id").value;
+  sheetHPSaveQueue = sheetHPSaveQueue.then(async () => {
+    const character = charactersCache.find(item => item.id === characterId);
+    if (!character || document.getElementById("sheet-character-id").value !== characterId) return;
+    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+    if (userError || !userData.user) {
+      document.getElementById("sheet-death-result").textContent = "Testes alterados, mas não salvos: sessão indisponível.";
+      return;
+    }
+    const updatedSheet = {
+      ...(character.ficha || {}),
+      testes_morte: {
+        sucessos: Number(document.getElementById("sheet-death-success").textContent),
+        falhas: Number(document.getElementById("sheet-death-failure").textContent)
+      },
+      ...(document.getElementById("sheet-hp").value.trim() ? { pv_atual: document.getElementById("sheet-hp").value.trim() } : {})
+    };
+    const { data, error } = await supabaseClient.from("personagens").update({ ficha: updatedSheet })
+      .eq("id", characterId).eq("usuario_id", userData.user.id).select("id").maybeSingle();
+    if (error || !data) {
+      document.getElementById("sheet-death-result").textContent = "Não foi possível salvar os testes contra a morte.";
+      console.error("Erro ao salvar testes contra a morte:", error);
+      return;
+    }
+    character.ficha = updatedSheet;
+  }).catch(error => {
+    console.error("Erro ao persistir testes contra a morte:", error);
+    document.getElementById("sheet-death-result").textContent = "Falha ao salvar os testes contra a morte.";
+  });
+}
 function adjustDeathSave(type, amount) {
   const id = type === "success" ? "sheet-death-success" : "sheet-death-failure";
   const value = Math.max(0, Math.min(3, Number(document.getElementById(id).textContent) + amount));
   document.getElementById(id).textContent = value;
   updateDeathSaveStatus();
+  queueDeathSavePersist();
 }
 function rollDeathSave() {
   const die = Math.floor(Math.random() * 20) + 1;
@@ -991,6 +1023,7 @@ function rollDeathSave() {
   }
   updateDeathSaveStatus();
   if (die !== 20) document.getElementById("sheet-death-result").textContent += " — " + message;
+  queueDeathSavePersist();
 }
 function adjustSheetHP(amount) {
   const current = document.getElementById("sheet-hp");
