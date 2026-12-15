@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17251b">
+<title>Reino de um Clique</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+:root{--ink:#f5e8bd;--muted:#c7b98e;--gold:#f3c969;--panel:#263a2a;--panel2:#1d3023;--line:#60744a;--green:#9fcb69;--red:#d77c64}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#111d17;color:var(--ink);font-family:'VT323',monospace;font-size:22px;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:24px 24px}
+button{font:inherit;color:inherit;cursor:pointer;border:3px solid #8d784b;background:#4a5935;padding:10px 12px;box-shadow:0 4px 0 #111b13;transition:transform .08s,filter .08s}button:hover:not(:disabled){filter:brightness(1.18)}button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #111b13}button:disabled{opacity:.45;cursor:not-allowed}
+header{max-width:1180px;margin:auto;padding:26px 18px 12px;text-align:center}h1{font:20px 'Press Start 2P',monospace;line-height:1.7;color:var(--gold);text-shadow:3px 3px #4c3820;margin:0 0 8px}.subtitle{color:var(--muted);font-size:24px}
+.wrap{max-width:1180px;margin:auto;padding:12px 18px 36px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.stat,.panel{background:var(--panel);border:3px solid var(--line);box-shadow:5px 5px 0 #0a120d}.stat{padding:12px;text-align:center}.stat small{display:block;color:var(--muted);font-size:19px}.stat strong{font-size:32px;color:var(--gold);font-weight:normal}
+.layout{display:grid;grid-template-columns:1.25fr .9fr;gap:14px}.panel{padding:15px}.panel h2{font:12px 'Press Start 2P';line-height:1.8;color:var(--gold);margin:0 0 13px}.kingdom{min-height:310px;position:relative;overflow:hidden;background:linear-gradient(#7eb6a0 0 48%,#a9c66c 48% 100%);border:4px solid #d5c18b;image-rendering:pixelated}
+.sky{position:absolute;inset:0 0 52% 0;background:linear-gradient(#6c9eb2,#b4d3b2)}.sun{position:absolute;right:12%;top:13%;width:38px;height:38px;background:#f5d77a;box-shadow:0 0 0 7px #f5d77a33}.cloud{position:absolute;top:26%;left:13%;width:65px;height:15px;background:#e8e8c8;box-shadow:12px -10px #e8e8c8,27px 0 #e8e8c8}
+.hill{position:absolute;bottom:35%;width:62%;height:65px;background:#6c9854;clip-path:polygon(0 100%,50% 0,100% 100%)}.hill.two{right:-5%;width:55%;height:85px;background:#83a95b}
+.ground{position:absolute;bottom:0;height:39%;width:100%;background:repeating-linear-gradient(90deg,#91b85d 0 24px,#9dc56a 24px 48px);border-top:5px solid #6e974d}
+.river{position:absolute;bottom:-16px;left:38%;width:90px;height:120px;background:#68a9bf;transform:rotate(17deg);border:5px solid #518da0}
+.castle{position:absolute;bottom:29%;left:50%;transform:translateX(-50%);width:112px;height:94px;background:#b9a47b;border:5px solid #665b4a;box-shadow:inset 0 0 0 5px #d5c49a}
+.castle:before{content:"";position:absolute;left:35px;top:-35px;width:32px;height:34px;background:#c9b58b;border:5px solid #665b4a;border-bottom:0}
+.castle:after{content:"";position:absolute;left:43px;bottom:0;width:22px;height:37px;background:#5a4433;border:4px solid #665b4a;border-bottom:0}
+.tower{position:absolute;bottom:29%;width:32px;height:75px;background:#c4b18a;border:5px solid #665b4a}.tower:before{content:"";position:absolute;top:-17px;left:-5px;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:17px solid #8c5540}.tower.left{left:calc(50% - 72px)}.tower.right{left:calc(50% + 40px)}
+.flag{position:absolute;bottom:57%;left:calc(50% + 14px);height:43px;width:4px;background:#594a37}.flag:after{content:"";position:absolute;top:0;left:4px;border-top:10px solid #b64e42;border-right:21px solid transparent;border-bottom:10px solid #b64e42}
+.tree{position:absolute;bottom:30%;width:22px;height:37px;background:#76503a}.tree:before{content:"";position:absolute;left:-13px;top:-25px;width:48px;height:38px;background:#477b46;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 3px #345b36)}.tree.t1{left:12%}.tree.t2{right:13%;transform:scale(1.25)}.tree.t3{left:29%;transform:scale(.8)}
+.building{position:absolute;bottom:30%;width:36px;height:31px;background:#bd8d55;border:4px solid #72543b}.building:before{content:"";position:absolute;top:-15px;left:-4px;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:15px solid #a95742}.building.b1{left:22%}.building.b2{right:25%}.building.b3{right:9%;transform:scale(.8)}
+.scene-label{position:absolute;left:10px;bottom:8px;background:#1c2b20cc;padding:3px 8px;font-size:19px}
+.click-area{text-align:center;padding:14px 8px 4px}.click-btn{font:12px 'Press Start 2P';line-height:1.8;background:#8a6036;border-color:#d5b16c;color:#fff0c4;padding:15px 20px;max-width:100%}.click-btn span{display:block;font:22px 'VT323';margin-top:4px}.hint{color:var(--muted);font-size:19px;margin:10px 0 0}
+.buildings{display:grid;gap:9px}.building-card{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;background:var(--panel2);border:2px solid #526b45;padding:10px}.building-card strong{color:#f3d68c;font-size:24px;font-weight:normal}.building-card small{display:block;color:var(--muted);font-size:18px}.building-card button{min-width:104px;font-size:20px}.count{color:var(--green)}
+.upgrade{margin-top:12px;background:#4c4930;border-color:#aa9855;width:100%;text-align:left}.upgrade strong{color:var(--gold);font-weight:normal}.message{min-height:25px;color:#b8d98c;text-align:center;margin:10px 0 0;font-size:20px}.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;color:var(--muted);font-size:18px}.footer button{font-size:18px;padding:6px 9px;background:#533d35;border-color:#8c6652}.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#263a2a;border:3px solid #d0b46e;padding:10px 18px;box-shadow:4px 4px #0008;opacity:0;pointer-events:none;transition:opacity .2s}.toast.show{opacity:1}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.stat{display:flex;justify-content:space-between;align-items:center;padding:7px 12px}.stat small{display:inline}.stat strong{font-size:27px}.kingdom{min-height:260px}h1{font-size:15px}.panel{padding:12px}}
+</style>
+</head>
+<body>
+<header><h1>REINO DE UM CLIQUE</h1><div class="subtitle">Um pequeno reino. Um grande império.</div></header>
+<main class="wrap">
+<section class="stats">
+ <div class="stat"><small>🪙 Tesouro</small><strong id="coins">0</strong></div>
+ <div class="stat"><small>⚒ Produção por segundo</small><strong id="rate">0</strong></div>
+ <div class="stat"><small>🏰 População</small><strong id="population">0</strong></div>
+</section>
+<div class="layout">
+<section class="panel">
+ <h2>SEU REINO</h2>
+ <div class="kingdom" aria-label="Paisagem pixel art do reino">
+  <div class="sky"></div><div class="sun"></div><div class="cloud"></div><div class="hill"></div><div class="hill two"></div><div class="ground"></div><div class="river"></div>
+  <div class="tree t1"></div><div class="tree t2"></div><div class="tree t3"></div>
+  <div class="castle"></div><div class="tower left"></div><div class="tower right"></div><div class="flag"></div>
+  <div id="extraBuildings"></div><div class="scene-label" id="realmLevel">Aldeia recém-fundada</div>
+ </div>
+ <div class="click-area"><button class="click-btn" id="workBtn">⛏ TRABALHAR<span>+<b id="clickValue">1</b> moeda por clique</span></button><p class="hint">Clique para trabalhar e encher o tesouro do reino.</p></div>
+ <div class="message" id="message" aria-live="polite">Seu reino aguarda o primeiro investimento.</div>
+</section>
+<aside class="panel">
+ <h2>CONSTRUÇÕES</h2>
+ <div class="buildings" id="buildings"></div>
+ <button class="upgrade" id="toolUpgrade"><strong>⚒ Ferramentas melhores</strong><small id="toolInfo">Aumenta em +1 moeda por clique.</small></button>
+ <div class="footer"><span>Seu progresso é salvo neste navegador.</span><button id="resetBtn">Recomeçar</button></div>
+</aside>
+</div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const defs=[
+ {id:'cottage',name:'Casa',icon:'🏠',cost:15,rate:.2,desc:'Moradores pagam pequenos impostos.'},
+ {id:'farm',name:'Fazenda',icon:'🌾',cost:60,rate:1,desc:'Produz excedentes para o mercado.'},
+ {id:'sawmill',name:'Serraria',icon:'🪓',cost:180,rate:3,desc:'Comércio de madeira e tábuas.'},
+ {id:'mine',name:'Mina',icon:'⛏️',cost:500,rate:8,desc:'Extrai minérios valiosos.'},
+ {id:'market',name:'Mercado',icon:'🏪',cost:1400,rate:18,desc:'Atrai comerciantes de outras terras.'},
+ {id:'castle',name:'Fortaleza',icon:'🏰',cost:4200,rate:45,desc:'Consolida o poder do seu reino.'}
+];
+const fresh=()=>({coins:0,counts:{},clickPower:1,toolLevel:0,last:Date.now(),total:0});
+let s=fresh(),toastTimer;
+function load(){try{const x=JSON.parse(localStorage.getItem('reinoCliqueSave'));if(x&&typeof x.coins==='number'&&x.counts){s={...fresh(),...x,counts:{...x.counts}};const elapsed=Math.min(8*60*60,Math.max(0,(Date.now()-(x.last||Date.now()))/1000));const earned=elapsed*production();s.coins+=earned;s.total+=earned;}}catch(e){s=fresh()}s.last=Date.now()}
+function save(){s.last=Date.now();try{localStorage.setItem('reinoCliqueSave',JSON.stringify(s))}catch(e){notify('Não foi possível salvar neste navegador.')}}
+function production(){return defs.reduce((sum,d)=>sum+(s.counts[d.id]||0)*d.rate,0)}
+function fmt(n){if(n<1000)return (n%1? n.toFixed(1):Math.floor(n)).toLocaleString('pt-BR');const units=['',' mil',' mi',' bi',' tri'];let i=0;while(n>=1000&&i<units.length-1){n/=1000;i++}return n.toFixed(n<10?1:0).replace('.',',')+units[i]}
+function cost(d){return Math.ceil(d.cost*Math.pow(1.16,s.counts[d.id]||0))}
+function population(){return (s.counts.cottage||0)*4+(s.counts.farm||0)*2+(s.counts.sawmill||0)*3+(s.counts.mine||0)*5+(s.counts.market||0)*8+(s.counts.castle||0)*15}
+function notify(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1800)}
+function render(){
+ $('coins').textContent=fmt(s.coins);$('rate').textContent=fmt(production());$('population').textContent=fmt(population());$('clickValue').textContent=fmt(s.clickPower);
+ $('buildings').innerHTML=defs.map(d=>{const c=cost(d),n=s.counts[d.id]||0;return '<div class="building-card"><div><strong>'+d.icon+' '+d.name+' <span class="count">×'+n+'</span></strong><small>'+d.desc+'</small><small>Produção: +'+d.rate+' moedas/s</small></div><button data-buy="'+d.id+'" '+(s.coins<c?'disabled':'')+'>🪙 '+fmt(c)+'</button></div>'}).join('');
+ $('buildings').querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>buy(b.dataset.buy)));
+ const toolCost=Math.ceil(50*Math.pow(2.1,s.toolLevel));$('toolInfo').textContent='Nível '+s.toolLevel+' · Próximo custo: '+fmt(toolCost)+' moedas · +1 por clique.';
+ $('toolUpgrade').disabled=s.coins<toolCost;
+ const total=defs.reduce((a,d)=>a+(s.counts[d.id]||0),0);
+ $('realmLevel').textContent=total===0?'Aldeia recém-fundada':total<5?'Pequeno povoado':total<12?'Vila próspera':total<22?'Cidade em expansão':total<35?'Capital do reino':'Grande império';
+ const extra=[];
+ if(s.counts.cottage)extra.push('<div class="building b1"></div>');
+ if(s.counts.farm)extra.push('<div class="building b2"></div>');
+ if(s.counts.sawmill)extra.push('<div class="building b3"></div>');
+ if(s.counts.market>0)extra.push('<div class="tree t3" style="left:78%"></div>');
+ $('extraBuildings').innerHTML=extra.join('');
+}
+function buy(id){const d=defs.find(x=>x.id===id),c=cost(d);if(s.coins<c)return;s.coins-=c;s.counts[id]=(s.counts[id]||0)+1;save();render();notify(d.name+' construída!')}
+$('workBtn').addEventListener('click',()=>{s.coins+=s.clickPower;s.total+=s.clickPower;save();render();$('message').textContent='O trabalho rende frutos. Continue expandindo!'});
+$('toolUpgrade').addEventListener('click',()=>{const c=Math.ceil(50*Math.pow(2.1,s.toolLevel));if(s.coins<c)return;s.coins-=c;s.toolLevel++;s.clickPower++;save();render();notify('Ferramentas aprimoradas!')});
+$('resetBtn').addEventListener('click',()=>{if(!confirm('Apagar todo o progresso deste navegador e começar novamente?'))return;localStorage.removeItem('reinoCliqueSave');s=fresh();save();render();notify('Um novo reino começa!')});
+load();render();
+setInterval(()=>{const gain=production()/10;if(gain>0){s.coins+=gain;s.total+=gain;render()}save()},100);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+})();
+</script>
+</body>
+</html>
