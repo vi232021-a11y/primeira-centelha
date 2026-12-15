@@ -265,6 +265,13 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
             <div class="field"><label for="sheet-speed">Deslocamento</label><input id="sheet-speed" placeholder="9 m"></div>
             <div class="field"><label for="sheet-hp">Pontos de vida atuais</label><div class="sheet-hp-controls"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(-1)">−</button><input id="sheet-hp" type="number" min="0"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(1)">+</button></div><small id="sheet-hp-save-message" class="status-message" role="status">Os ajustes de PV serão salvos automaticamente.</small></div>
             <div class="field"><label for="sheet-hpmax">Pontos de vida máximos</label><input id="sheet-hpmax" type="number" min="1"></div>
+            <div class="field"><label for="sheet-temp-hp">Pontos de vida temporários</label><input id="sheet-temp-hp" type="number" min="0" value="0"></div>
+            <div class="field"><label>Testes contra a morte</label>
+              <div class="sheet-hp-controls"><button class="btn btn-outline" type="button" onclick="rollDeathSave()">Rolar d20</button><span id="sheet-death-result" class="status-message" role="status">0 sucessos · 0 falhas</span></div>
+              <small class="status-message">Ao atingir 3 sucessos, o personagem fica estável. Ao atingir 3 falhas, morre. Um 1 natural conta como duas falhas; um 20 natural recupera 1 PV.</small>
+              <div class="sheet-hp-controls"><span>Sucessos</span><button class="btn btn-outline" type="button" onclick="adjustDeathSave('success',-1)">−</button><strong id="sheet-death-success">0</strong><button class="btn btn-outline" type="button" onclick="adjustDeathSave('success',1)">+</button></div>
+              <div class="sheet-hp-controls"><span>Falhas</span><button class="btn btn-outline" type="button" onclick="adjustDeathSave('failure',-1)">−</button><strong id="sheet-death-failure">0</strong><button class="btn btn-outline" type="button" onclick="adjustDeathSave('failure',1)">+</button></div>
+            </div>
             <div class="field"><label for="sheet-hitdice">Dados de vida</label><input id="sheet-hitdice" placeholder="1d10"></div>
             <div class="field"><label for="sheet-proficiency">Bônus de proficiência</label><input id="sheet-proficiency" placeholder="+2"></div>
             <div class="field"><label for="sheet-inspiration">Inspiração</label><input id="sheet-inspiration" placeholder="Não"></div>
@@ -839,7 +846,7 @@ function editCharacter(id) {
     "sheet-alignment": f.tendencia, "sheet-for": f.forca, "sheet-des": f.destreza,
     "sheet-con": f.constituicao, "sheet-int": f.inteligencia, "sheet-sab": f.sabedoria,
     "sheet-car": f.carisma, "sheet-ac": f.ca, "sheet-initiative": f.iniciativa,
-    "sheet-speed": f.deslocamento, "sheet-hp": f.pv_atual, "sheet-hpmax": f.pv_maximo,
+    "sheet-speed": f.deslocamento, "sheet-hp": f.pv_atual, "sheet-hpmax": f.pv_maximo, "sheet-temp-hp": f.pv_temporarios ?? 0,
     "sheet-hitdice": f.dados_vida, "sheet-proficiency": f.proficiencia, "sheet-inspiration": f.inspiracao,
     "sheet-passive": f.percepcao_passiva, "sheet-saves": f.resistencias, "sheet-skills": f.pericias,
     "sheet-equipment": f.equipamentos, "sheet-attacks": f.ataques, "sheet-features": f.caracteristicas,
@@ -850,6 +857,10 @@ function editCharacter(id) {
   });
   document.getElementById("sheet-save-message").textContent = "";
   document.getElementById("sheet-hp-save-message").textContent = "Os ajustes de PV serão salvos automaticamente.";
+  const death = f.testes_morte || {};
+  document.getElementById("sheet-death-success").textContent = Math.max(0, Math.min(3, Number(death.sucessos) || 0));
+  document.getElementById("sheet-death-failure").textContent = Math.max(0, Math.min(3, Number(death.falhas) || 0));
+  document.getElementById("sheet-death-result").textContent = document.getElementById("sheet-death-success").textContent + " sucessos · " + document.getElementById("sheet-death-failure").textContent + " falhas";
   document.getElementById("sheet-roll-result").textContent = "Os testes usam 1d20 + modificador do atributo.";
   renderSheetProficiencies(f.proficiencias || {});
   document.querySelectorAll("[data-condition]").forEach(input => { input.checked = Array.isArray(f.condicoes) && f.condicoes.includes(input.dataset.condition); });
@@ -946,6 +957,41 @@ function rollAbilityCheck(key, label) {
   const die = Math.floor(Math.random() * 20) + 1;
   result.textContent = label + ": d20 (" + die + ") " + (modifier >= 0 ? "+ " : "− ") + Math.abs(modifier) + " = " + (die + modifier) + ".";
 }
+function updateDeathSaveStatus() {
+  const success = Number(document.getElementById("sheet-death-success").textContent);
+  const failure = Number(document.getElementById("sheet-death-failure").textContent);
+  const status = success >= 3 ? "Personagem estável." : failure >= 3 ? "Três falhas: personagem morto." : success + " sucessos · " + failure + " falhas";
+  document.getElementById("sheet-death-result").textContent = status;
+}
+function adjustDeathSave(type, amount) {
+  const id = type === "success" ? "sheet-death-success" : "sheet-death-failure";
+  const value = Math.max(0, Math.min(3, Number(document.getElementById(id).textContent) + amount));
+  document.getElementById(id).textContent = value;
+  updateDeathSaveStatus();
+}
+function rollDeathSave() {
+  const die = Math.floor(Math.random() * 20) + 1;
+  const success = document.getElementById("sheet-death-success");
+  const failure = document.getElementById("sheet-death-failure");
+  let message = "Teste contra a morte: d20 = " + die + ". ";
+  if (die === 20) {
+    document.getElementById("sheet-hp").value = 1;
+    success.textContent = "0"; failure.textContent = "0";
+    message += "20 natural: recupera 1 PV e os testes são reiniciados.";
+    queueSheetHPSave(document.getElementById("sheet-character-id").value);
+  } else if (die === 1) {
+    failure.textContent = Math.min(3, Number(failure.textContent) + 2);
+    message += "1 natural: duas falhas.";
+  } else if (die >= 10) {
+    success.textContent = Math.min(3, Number(success.textContent) + 1);
+    message += "Sucesso.";
+  } else {
+    failure.textContent = Math.min(3, Number(failure.textContent) + 1);
+    message += "Falha.";
+  }
+  updateDeathSaveStatus();
+  if (die !== 20) document.getElementById("sheet-death-result").textContent += " — " + message;
+}
 function adjustSheetHP(amount) {
   const current = document.getElementById("sheet-hp");
   const maximum = Number(document.getElementById("sheet-hpmax").value);
@@ -1002,7 +1048,7 @@ async function saveCharacterSheet(event) {
     forca: read("for"), destreza: read("des"), constituicao: read("con"),
     inteligencia: read("int"), sabedoria: read("sab"), carisma: read("car"),
     ca: read("ac"), iniciativa: read("initiative"), deslocamento: read("speed"),
-    pv_atual: read("hp"), pv_maximo: read("hpmax"), dados_vida: read("hitdice"),
+    pv_atual: read("hp"), pv_maximo: read("hpmax"), pv_temporarios: read("temp-hp"), testes_morte: { sucessos: Number(document.getElementById("sheet-death-success").textContent), falhas: Number(document.getElementById("sheet-death-failure").textContent) }, dados_vida: read("hitdice"),
     proficiencia: read("proficiency"), inspiracao: read("inspiration"),
     percepcao_passiva: read("passive"), resistencias: read("saves"), pericias: read("skills"),
     proficiencias: {
