@@ -263,7 +263,7 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
             <div class="field"><label for="sheet-ac">Classe de Armadura</label><input id="sheet-ac" type="number" min="0" max="50"></div>
             <div class="field"><label for="sheet-initiative">Iniciativa</label><input id="sheet-initiative" placeholder="+0"><button class="btn btn-outline" type="button" onclick="rollSheetInitiative()">Rolar iniciativa</button><small id="sheet-initiative-result" class="status-message" role="status">Rola 1d20 + modificador de Destreza.</small></div>
             <div class="field"><label for="sheet-speed">Deslocamento</label><input id="sheet-speed" placeholder="9 m"></div>
-            <div class="field"><label for="sheet-hp">Pontos de vida atuais</label><div class="sheet-hp-controls"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(-1)">−</button><input id="sheet-hp" type="number" min="0"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(1)">+</button></div></div>
+            <div class="field"><label for="sheet-hp">Pontos de vida atuais</label><div class="sheet-hp-controls"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(-1)">−</button><input id="sheet-hp" type="number" min="0"><button class="btn btn-outline" type="button" onclick="adjustSheetHP(1)">+</button></div><small id="sheet-hp-save-message" class="status-message" role="status">Os ajustes de PV serão salvos automaticamente.</small></div>
             <div class="field"><label for="sheet-hpmax">Pontos de vida máximos</label><input id="sheet-hpmax" type="number" min="1"></div>
             <div class="field"><label for="sheet-hitdice">Dados de vida</label><input id="sheet-hitdice" placeholder="1d10"></div>
             <div class="field"><label for="sheet-proficiency">Bônus de proficiência</label><input id="sheet-proficiency" placeholder="+2"></div>
@@ -849,6 +849,7 @@ function editCharacter(id) {
     document.getElementById(field).value = value ?? "";
   });
   document.getElementById("sheet-save-message").textContent = "";
+  document.getElementById("sheet-hp-save-message").textContent = "Os ajustes de PV serão salvos automaticamente.";
   document.getElementById("sheet-roll-result").textContent = "Os testes usam 1d20 + modificador do atributo.";
   renderSheetProficiencies(f.proficiencias || {});
   document.querySelectorAll("[data-condition]").forEach(input => { input.checked = Array.isArray(f.condicoes) && f.condicoes.includes(input.dataset.condition); });
@@ -956,7 +957,8 @@ function adjustSheetHP(amount) {
 }
 function queueSheetHPSave(characterId) {
   sheetHPSaveQueue = sheetHPSaveQueue.then(async () => {
-    const status = document.getElementById("sheet-save-message");
+    const status = document.getElementById("sheet-hp-save-message");
+    status.textContent = "Salvamento automático solicitado...";
     const currentHP = document.getElementById("sheet-hp");
     const character = charactersCache.find(item => item.id === characterId);
     if (!character || !currentHP || document.getElementById("sheet-character-id").value !== characterId) return;
@@ -981,7 +983,7 @@ function queueSheetHPSave(characterId) {
     status.textContent = "Pontos de vida salvos automaticamente.";
   }).catch(error => {
     console.error("Erro inesperado ao salvar PV:", error);
-    document.getElementById("sheet-save-message").textContent = "Falha ao salvar os PV automaticamente. Tente salvar a ficha manualmente.";
+    document.getElementById("sheet-hp-save-message").textContent = "Falha ao salvar os PV automaticamente. Tente salvar a ficha manualmente.";
   });
 }
 ["for","des","con","int","sab","car","level"].forEach(key => document.getElementById("sheet-" + key).addEventListener("input", updateSheetCalculations));
