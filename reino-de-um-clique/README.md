@@ -12,7 +12,7 @@ Jogo incremental de navegador em pixel art, independente do Dânae.
 - Salvamento automático do progresso na nuvem, com acesso por dispositivos diferentes.
 - Ganhos offline limitados a 8 horas.
 - Dados isolados por conta com políticas de segurança no banco de dados.
-- Interface responsiva, sem dependências de backend.
+- Interface responsiva, sem necessidade de instalar programas.
 
 ## Executar
 
