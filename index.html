@@ -82,6 +82,15 @@ h2{font-size:29px;margin:0 0 8px;color:var(--wine)}h3{font-size:19px;color:var(-
 .sheet-editor .sheet-abilities{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .sheet-editor .sheet-abilities .field{background:#eadcc5;padding:9px;border:1px solid #cdbb9d;border-radius:7px}
 .sheet-editor .sheet-abilities input{text-align:center;font-weight:700;font-size:18px}
+.sheet-proficiency-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.sheet-proficiency-group{background:#f5ead7;border:1px solid #cdbb9d;border-radius:7px;padding:12px}
+.sheet-proficiency-group h5{margin:0 0 9px;color:#592d2c}
+.sheet-check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.sheet-check-item{display:flex;align-items:center;gap:6px;font-size:12px}
+.sheet-check-item input{width:auto;margin:0}
+.sheet-proficiency-rolls{display:flex;flex-wrap:wrap;gap:6px}
+.sheet-proficiency-rolls button{font-size:11px;padding:7px}
+@media(max-width:700px){.sheet-proficiency-groups{grid-template-columns:1fr}}
 .sheet-live-panel{margin-top:14px;padding:13px;background:#eadcc5;border:1px solid #cdbb9d;border-radius:7px}
 .sheet-modifiers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:9px}
 .sheet-modifiers span{display:block;text-align:center;background:#fffaf1;border:1px solid #cdbb9d;border-radius:5px;padding:8px 3px;font-size:12px}
@@ -262,9 +271,16 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(89,45,44,.2);c
             <div class="field"><label for="sheet-passive">Percepção passiva</label><input id="sheet-passive" type="number" min="0"></div>
           </div>
           <h4>Perícias e salvaguardas</h4>
+          <p class="status-message">Marque as proficiências do personagem. Os bônus serão calculados automaticamente conforme o atributo e o nível.</p>
+          <div class="sheet-proficiency-groups">
+            <div class="sheet-proficiency-group"><h5>Testes de resistência</h5><div id="sheet-save-proficiencies" class="sheet-check-grid"></div></div>
+            <div class="sheet-proficiency-group"><h5>Perícias</h5><div id="sheet-skill-proficiencies" class="sheet-check-grid"></div></div>
+          </div>
+          <div id="sheet-proficiency-rolls" class="sheet-roll-actions"></div>
+          <p id="sheet-proficiency-result" class="status-message" role="status">Selecione uma perícia ou salvaguarda para realizar uma rolagem.</p>
           <div class="form-grid">
-            <div class="field"><label for="sheet-saves">Testes de resistência</label><textarea id="sheet-saves" placeholder="Ex.: Força +4, Constituição +5"></textarea></div>
-            <div class="field"><label for="sheet-skills">Perícias</label><textarea id="sheet-skills" placeholder="Ex.: Atletismo +4, Percepção +3"></textarea></div>
+            <div class="field"><label for="sheet-saves">Anotações de salvaguardas (opcional)</label><textarea id="sheet-saves" placeholder="Anotações adicionais"></textarea></div>
+            <div class="field"><label for="sheet-skills">Anotações de perícias (opcional)</label><textarea id="sheet-skills" placeholder="Anotações adicionais"></textarea></div>
           </div>
           <h4>Equipamentos e capacidades</h4>
           <div class="form-grid">
@@ -813,12 +829,67 @@ function editCharacter(id) {
     document.getElementById(field).value = value ?? "";
   });
   document.getElementById("sheet-save-message").textContent = "";
-  document.getElementById("sheet-roll-result").textContent = "Os testes usam 1d20 + modificador do atributo. Proficiência ainda será configurada por perícia.";
+  document.getElementById("sheet-roll-result").textContent = "Os testes usam 1d20 + modificador do atributo.";
+  renderSheetProficiencies(f.proficiencias || {});
+  document.getElementById("sheet-proficiency-result").textContent = "Selecione uma perícia ou salvaguarda para realizar uma rolagem.";
   updateSheetCalculations();
   document.getElementById("character-sheet-modal").classList.add("open");
   document.body.style.overflow = "hidden";
 }
 
+const SHEET_SAVES = [
+  ["for","Força"],["des","Destreza"],["con","Constituição"],
+  ["int","Inteligência"],["sab","Sabedoria"],["car","Carisma"]
+];
+const SHEET_SKILLS = [
+  ["acrobacia","Acrobacia","des"],["adestramento","Adestramento","sab"],
+  ["arcanismo","Arcanismo","int"],["atletismo","Atletismo","for"],
+  ["atuacao","Atuação","car"],["enganacao","Enganação","car"],
+  ["furtividade","Furtividade","des"],["historia","História","int"],
+  ["intuicao","Intuição","sab"],["intimidacao","Intimidação","car"],
+  ["investigacao","Investigação","int"],["medicina","Medicina","sab"],
+  ["natureza","Natureza","int"],["percepcao","Percepção","sab"],
+  ["persuasao","Persuasão","car"],["prestidigitacao","Prestidigitação","des"],
+  ["religiao","Religião","int"],["sobrevivencia","Sobrevivência","sab"]
+];
+function renderSheetProficiencies(saved) {
+  const selectedSaves = Array.isArray(saved.salvaguardas) ? saved.salvaguardas : [];
+  const selectedSkills = Array.isArray(saved.pericias) ? saved.pericias : [];
+  document.getElementById("sheet-save-proficiencies").innerHTML = SHEET_SAVES.map(([key,label]) =>
+    '<label class="sheet-check-item"><input type="checkbox" data-save-prof="' + key + '"' +
+    (selectedSaves.includes(key) ? ' checked' : '') + '> ' + label + '</label>'
+  ).join("");
+  document.getElementById("sheet-skill-proficiencies").innerHTML = SHEET_SKILLS.map(([key,label]) =>
+    '<label class="sheet-check-item"><input type="checkbox" data-skill-prof="' + key + '"' +
+    (selectedSkills.includes(key) ? ' checked' : '') + '> ' + label + '</label>'
+  ).join("");
+  document.getElementById("sheet-proficiency-rolls").innerHTML =
+    SHEET_SAVES.map(([key,label]) => '<button class="btn btn-outline" type="button" onclick="rollProficientCheck(\'save\',\'' + key + '\')">Resist. ' + label + '</button>').join("") +
+    SHEET_SKILLS.map(([key,label]) => '<button class="btn btn-outline" type="button" onclick="rollProficientCheck(\'skill\',\'' + key + '\')">' + label + '</button>').join("");
+}
+function rollProficientCheck(type,key) {
+  const isSave = type === "save";
+  const entry = (isSave ? SHEET_SAVES : SHEET_SKILLS).find(item => item[0] === key);
+  if (!entry) return;
+  const label = isSave ? entry[1] : entry[1];
+  const ability = isSave ? key : entry[2];
+  const abilityField = {for:"for",des:"des",con:"con",int:"int",sab:"sab",car:"car"}[ability];
+  const modifier = abilityModifier(document.getElementById("sheet-" + abilityField).value);
+  const level = Number(document.getElementById("sheet-level").value);
+  if (modifier === null || !Number.isInteger(level) || level < 1 || level > 20) {
+    document.getElementById("sheet-proficiency-result").textContent = "Informe atributos válidos e um nível entre 1 e 20.";
+    return;
+  }
+  const checkbox = document.querySelector(isSave ? '[data-save-prof="' + key + '"]' : '[data-skill-prof="' + key + '"]');
+  const proficient = !!checkbox?.checked;
+  const bonus = proficient ? 2 + Math.floor((level - 1) / 4) : 0;
+  const die = Math.floor(Math.random() * 20) + 1;
+  const total = die + modifier + bonus;
+  document.getElementById("sheet-proficiency-result").textContent =
+    label + ": d20 (" + die + ") " + formatModifier(modifier) +
+    (bonus ? " + " + bonus + " de proficiência" : " + 0 de proficiência") +
+    " = " + total + (proficient ? " (proficiente)." : " (sem proficiência).");
+}
 function abilityModifier(score) {
   const value = Number(score);
   return Number.isFinite(value) && value >= 1 && value <= 30 ? Math.floor((value - 10) / 2) : null;
@@ -870,6 +941,10 @@ async function saveCharacterSheet(event) {
     pv_atual: read("hp"), pv_maximo: read("hpmax"), dados_vida: read("hitdice"),
     proficiencia: read("proficiency"), inspiracao: read("inspiration"),
     percepcao_passiva: read("passive"), resistencias: read("saves"), pericias: read("skills"),
+    proficiencias: {
+      salvaguardas: Array.from(document.querySelectorAll("[data-save-prof]:checked")).map(el => el.dataset.saveProf),
+      pericias: Array.from(document.querySelectorAll("[data-skill-prof]:checked")).map(el => el.dataset.skillProf)
+    },
     equipamentos: read("equipment"), ataques: read("attacks"), caracteristicas: read("features"),
     magias: read("spells"), personalidade: read("personality"), historia: read("story")
   };
