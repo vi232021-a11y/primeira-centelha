@@ -29,9 +29,49 @@ header{max-width:1180px;margin:auto;padding:26px 18px 12px;text-align:center}h1{
 .buildings{display:grid;gap:9px}.building-card{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;background:var(--panel2);border:2px solid #526b45;padding:10px}.building-card strong{color:#f3d68c;font-size:24px;font-weight:normal}.building-card small{display:block;color:var(--muted);font-size:18px}.building-card button{min-width:104px;font-size:20px}.count{color:var(--green)}
 .upgrade{margin-top:12px;background:#4c4930;border-color:#aa9855;width:100%;text-align:left}.upgrade strong{color:var(--gold);font-weight:normal}.message{min-height:25px;color:#b8d98c;text-align:center;margin:10px 0 0;font-size:20px}.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;color:var(--muted);font-size:18px}.footer button{font-size:18px;padding:6px 9px;background:#533d35;border-color:#8c6652}.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#263a2a;border:3px solid #d0b46e;padding:10px 18px;box-shadow:4px 4px #0008;opacity:0;pointer-events:none;transition:opacity .2s}.toast.show{opacity:1}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.stat{display:flex;justify-content:space-between;align-items:center;padding:7px 12px}.stat small{display:inline}.stat strong{font-size:27px}.kingdom{min-height:260px}h1{font-size:15px}.panel{padding:12px}}
+
+#authGate{position:fixed;inset:0;z-index:50;background:#101b15;display:grid;place-items:center;padding:18px;overflow:auto}
+.auth-card{width:min(460px,100%);background:#263a2a;border:3px solid #9b8955;box-shadow:7px 7px #080e0a;padding:22px}
+.auth-card h2{font:13px 'Press Start 2P';line-height:1.8;color:var(--gold);margin:0 0 16px}
+.auth-card p{color:var(--muted);margin:8px 0 14px}
+.auth-card label{display:block;margin:12px 0 4px;color:#e8d7a8}
+.auth-card input,.auth-card select{width:100%;padding:11px;background:#14251b;color:var(--ink);border:2px solid #718151;font:22px 'VT323',monospace}
+.auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.auth-actions button{flex:1}
+.auth-note{min-height:28px;color:#b8d98c;margin-top:12px}
+.auth-link{background:transparent;border:0;box-shadow:none;text-decoration:underline;padding:5px;color:#f3d68c}
+[hidden]{display:none!important}
+.account-bar{display:flex;justify-content:flex-end;gap:10px;align-items:center;max-width:1180px;margin:0 auto;padding:8px 18px;color:var(--muted)}
+.account-bar button{font-size:18px;padding:5px 9px}
+@media(max-width:520px){.auth-card{padding:16px}.auth-card h2{font-size:11px}}
 </style>
 </head>
 <body>
+
+<div id="authGate">
+ <section class="auth-card">
+  <h2 id="authTitle">ENTRAR NO REINO</h2>
+  <p id="authIntro">Entre ou crie sua conta para salvar seu reino com segurança.</p>
+  <div id="authFields">
+   <label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="email" required>
+   <label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="6">
+  </div>
+  <div id="rulerFields" hidden>
+   <label for="rulerName">Nome do governante</label><input id="rulerName" maxlength="30" placeholder="Ex.: Artur">
+   <label for="rulerTitle">Título</label><select id="rulerTitle"><option>Governante</option><option>Rei</option><option>Rainha</option><option>Duque</option><option>Duquesa</option><option>Lorde</option><option>Lady</option></select>
+   <label for="rulerColor">Cor do estandarte</label><select id="rulerColor"><option value="gold">Dourado</option><option value="green">Verde</option><option value="blue">Azul</option><option value="red">Vermelho</option></select>
+  </div>
+  <div class="auth-actions" id="authActions">
+   <button id="loginBtn">Entrar</button><button id="signupBtn">Criar conta</button>
+  </div>
+  <div class="auth-actions" id="rulerActions" hidden><button id="createRulerBtn">Fundar meu reino</button></div>
+  <button class="auth-link" id="forgotBtn">Esqueci minha senha</button>
+  <div class="auth-note" id="authNote" role="status"></div>
+ </section>
+</div>
+<div id="gameApp" hidden>
+<div class="account-bar"><span id="accountLabel"></span><button id="logoutBtn">Sair</button></div>
+
 <header><h1>REINO DE UM CLIQUE</h1><div class="subtitle">Um pequeno reino. Um grande império.</div></header>
 <main class="wrap">
 <section class="stats">
@@ -60,6 +100,8 @@ header{max-width:1180px;margin:auto;padding:26px 18px 12px;text-align:center}h1{
 </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -72,9 +114,29 @@ const defs=[
  {id:'castle',name:'Fortaleza',icon:'🏰',cost:4200,rate:45,desc:'Consolida o poder do seu reino.'}
 ];
 const fresh=()=>({coins:0,counts:{},clickPower:1,toolLevel:0,last:Date.now(),total:0});
-let s=fresh(),toastTimer;
-function load(){try{const x=JSON.parse(localStorage.getItem('reinoCliqueSave'));if(x&&typeof x.coins==='number'&&x.counts){s={...fresh(),...x,counts:{...x.counts}};const elapsed=Math.min(8*60*60,Math.max(0,(Date.now()-(x.last||Date.now()))/1000));const earned=elapsed*production();s.coins+=earned;s.total+=earned;}}catch(e){s=fresh()}s.last=Date.now()}
-function save(){s.last=Date.now();try{localStorage.setItem('reinoCliqueSave',JSON.stringify(s))}catch(e){notify('Não foi possível salvar neste navegador.')}}
+let s=fresh(),toastTimer,currentUser=null,dirty=false,lastSaved='',lastSaveAt=0,profile=null;
+const supabase=window.supabase.createClient('https://mjcbkhqydzmugtleiolo.supabase.co','sb_publishable_vox9BHHMmKukNNZMtHQ9Ow_Xi1dZPXE');
+function authMessage(t){$('authNote').textContent=t}
+function save(){s.last=Date.now();dirty=true}
+async function saveRemote(force=false){
+ if(!currentUser||!dirty)return;
+ const payload=JSON.stringify(s);
+ if(!force&&payload===lastSaved)return;
+ const now=Date.now();if(!force&&now-lastSaveAt<4500)return;
+ const {error}=await supabase.from('ruc_saves').upsert({user_id:currentUser.id,game_state:s,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ if(error){notify('Falha ao salvar. Verifique sua conexão.');return}
+ lastSaved=payload;lastSaveAt=now;dirty=false;
+}
+async function loadRemote(){
+ const {data,error}=await supabase.from('ruc_saves').select('game_state').eq('user_id',currentUser.id).maybeSingle();
+ if(error)throw error;
+ if(data?.game_state&&typeof data.game_state.coins==='number'){
+  const x=data.game_state;s={...fresh(),...x,counts:{...(x.counts||{})}};
+  const elapsed=Math.min(8*60*60,Math.max(0,(Date.now()-(x.last||Date.now()))/1000));
+  const earned=elapsed*production();s.coins+=earned;s.total+=earned;
+ }else{s=fresh()}
+ s.last=Date.now();dirty=true;await saveRemote(true);
+}
 function production(){return defs.reduce((sum,d)=>sum+(s.counts[d.id]||0)*d.rate,0)}
 function fmt(n){if(n<1000)return (n%1? n.toFixed(1):Math.floor(n)).toLocaleString('pt-BR');const units=['',' mil',' mi',' bi',' tri'];let i=0;while(n>=1000&&i<units.length-1){n/=1000;i++}return n.toFixed(n<10?1:0).replace('.',',')+units[i]}
 function cost(d){return Math.ceil(d.cost*Math.pow(1.16,s.counts[d.id]||0))}
@@ -99,9 +161,58 @@ function buy(id){const d=defs.find(x=>x.id===id),c=cost(d);if(s.coins<c)return;s
 $('workBtn').addEventListener('click',()=>{s.coins+=s.clickPower;s.total+=s.clickPower;save();render();$('message').textContent='O trabalho rende frutos. Continue expandindo!'});
 $('toolUpgrade').addEventListener('click',()=>{const c=Math.ceil(50*Math.pow(2.1,s.toolLevel));if(s.coins<c)return;s.coins-=c;s.toolLevel++;s.clickPower++;save();render();notify('Ferramentas aprimoradas!')});
 $('resetBtn').addEventListener('click',()=>{if(!confirm('Apagar todo o progresso deste navegador e começar novamente?'))return;localStorage.removeItem('reinoCliqueSave');s=fresh();save();render();notify('Um novo reino começa!')});
-load();render();
-setInterval(()=>{const gain=production()/10;if(gain>0){s.coins+=gain;s.total+=gain;render()}save()},100);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+async function enterGame(){
+ $('authGate').hidden=true;$('gameApp').hidden=false;
+ $('accountLabel').textContent=currentUser.email||'Conta conectada';
+ await loadRemote();render();
+}
+async function showRulerSetup(){
+ $('authTitle').textContent='CRIE SEU GOVERNANTE';
+ $('authIntro').textContent='Defina quem liderará seu reino. Seu progresso ficará vinculado a esta conta.';
+ $('authFields').hidden=true;$('authActions').hidden=true;$('forgotBtn').hidden=true;
+ $('rulerFields').hidden=false;$('rulerActions').hidden=false;
+}
+$('loginBtn').addEventListener('click',async()=>{
+ authMessage('Verificando acesso...');
+ const {data,error}=await supabase.auth.signInWithPassword({email:$('authEmail').value.trim(),password:$('authPassword').value});
+ if(error){authMessage(error.message);return}
+ await afterLogin(data.user);
+});
+$('signupBtn').addEventListener('click',async()=>{
+ authMessage('Criando sua conta...');
+ const {data,error}=await supabase.auth.signUp({email:$('authEmail').value.trim(),password:$('authPassword').value});
+ if(error){authMessage(error.message);return}
+ if(!data.session){authMessage('Conta criada. Confirme seu e-mail e depois entre.');return}
+ await afterLogin(data.user);
+});
+async function afterLogin(user){
+ currentUser=user;
+ const {data,error}=await supabase.from('ruc_players').select('*').eq('user_id',user.id).maybeSingle();
+ if(error){authMessage('Não foi possível carregar o perfil: '+error.message);return}
+ if(!data){await showRulerSetup();return}
+ profile=data;await enterGame();
+}
+$('createRulerBtn').addEventListener('click',async()=>{
+ const name=$('rulerName').value.trim();if(!name){authMessage('Informe o nome do governante.');return}
+ const {data,error}=await supabase.from('ruc_players').insert({user_id:currentUser.id,ruler_name:name,ruler_title:$('rulerTitle').value,appearance:{banner:$('rulerColor').value}}).select().single();
+ if(error){authMessage(error.message);return}
+ profile=data;await enterGame();
+});
+$('forgotBtn').addEventListener('click',async()=>{
+ const email=$('authEmail').value.trim();if(!email){authMessage('Informe seu e-mail para receber o link de recuperação.');return}
+ const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.href});
+ authMessage(error?error.message:'Se o endereço estiver cadastrado, você receberá um link de recuperação.');
+});
+$('logoutBtn').addEventListener('click',async()=>{await saveRemote(true);await supabase.auth.signOut();currentUser=null;profile=null;$('gameApp').hidden=true;$('authGate').hidden=false;$('authTitle').textContent='ENTRAR NO REINO';$('authIntro').textContent='Entre ou crie sua conta para salvar seu reino com segurança.';$('authFields').hidden=false;$('authActions').hidden=false;$('forgotBtn').hidden=false;$('rulerFields').hidden=true;$('rulerActions').hidden=true;authMessage('Você saiu da sua conta.')});
+async function boot(){
+ const {data:{session}}=await supabase.auth.getSession();
+ if(session){await afterLogin(session.user)}
+}
+boot().catch(e=>authMessage('Não foi possível iniciar: '+e.message));
+setInterval(()=>{const gain=production()/10;if(currentUser&&gain>0){s.coins+=gain;s.total+=gain;render();dirty=true}},100);
+setInterval(()=>{saveRemote().catch(()=>{})},5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRemote(true)});
+window.addEventListener('beforeunload',()=>{saveRemote(true)});
 })();
 </script>
 </body>
