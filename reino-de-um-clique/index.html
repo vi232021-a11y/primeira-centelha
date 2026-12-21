@@ -77,6 +77,11 @@ header{max-width:1180px;margin:auto;padding:26px 18px 12px;text-align:center}h1{
    <button id="loginBtn">Entrar</button><button id="signupBtn">Criar conta</button>
   </div>
   <div class="auth-actions" id="rulerActions" hidden><button id="createRulerBtn">Fundar meu reino</button></div>
+  <div id="recoveryFields" hidden>
+   <label for="newPassword">Nova senha</label><input id="newPassword" type="password" autocomplete="new-password" minlength="6" required>
+   <label for="confirmNewPassword">Confirme a nova senha</label><input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="6" required>
+  </div>
+  <div class="auth-actions" id="recoveryActions" hidden><button id="saveNewPasswordBtn">Salvar nova senha</button></div>
   <button class="auth-link" id="forgotBtn">Esqueci minha senha</button>
   <div class="auth-note" id="authNote" role="status"></div>
  </section>
@@ -198,6 +203,19 @@ $('signupBtn').addEventListener('click',async()=>{
  if(!data.session){authMessage('Conta criada. Confirme seu e-mail e depois entre.');return}
  await afterLogin(data.user);
 });
+let recoveryMode=false;
+supabase.auth.onAuthStateChange((event,session)=>{
+ if(event==='PASSWORD_RECOVERY'){
+  recoveryMode=true;currentUser=session?.user||null;
+  $('gameApp').hidden=true;$('authGate').hidden=false;
+  $('authTitle').textContent='NOVA SENHA';
+  $('authIntro').textContent='Defina uma nova senha para sua conta.';
+  $('authFields').hidden=true;$('authActions').hidden=true;
+  $('rulerFields').hidden=true;$('rulerActions').hidden=true;$('forgotBtn').hidden=true;
+  $('recoveryFields').hidden=false;$('recoveryActions').hidden=false;
+  authMessage('Link de recuperação validado. Escolha sua nova senha.');
+ }
+});
 async function afterLogin(user){
  currentUser=user;
  const {data,error}=await supabase.from('ruc_players').select('*').eq('user_id',user.id).maybeSingle();
@@ -213,8 +231,31 @@ $('createRulerBtn').addEventListener('click',async()=>{
 });
 $('forgotBtn').addEventListener('click',async()=>{
  const email=$('authEmail').value.trim();if(!email){authMessage('Informe seu e-mail para receber o link de recuperação.');return}
- const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.href});
- authMessage(error?error.message:'Se o endereço estiver cadastrado, você receberá um link de recuperação.');
+ const btn=$('forgotBtn');btn.disabled=true;authMessage('Solicitando recuperação...');
+ try{
+  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:'https://vi232021-a11y.github.io/primeira-centelha/reino-de-um-clique/'});
+  authMessage(error?error.message:'Se o endereço estiver cadastrado, você receberá um link. Aguarde antes de solicitar outro.');
+ }catch(e){authMessage('Não foi possível solicitar a recuperação: '+e.message)}
+ finally{setTimeout(()=>{btn.disabled=false},60000)}
+});
+$('saveNewPasswordBtn').addEventListener('click',async()=>{
+ const password=$('newPassword').value,confirmation=$('confirmNewPassword').value;
+ if(password.length<6){authMessage('A nova senha precisa ter pelo menos 6 caracteres.');return}
+ if(password!==confirmation){authMessage('As senhas não coincidem.');return}
+ const btn=$('saveNewPasswordBtn');btn.disabled=true;authMessage('Atualizando sua senha...');
+ try{
+  const {error}=await supabase.auth.updateUser({password});
+  if(error){authMessage('Não foi possível atualizar a senha: '+error.message);return}
+  await supabase.auth.signOut();
+  recoveryMode=false;currentUser=null;profile=null;
+  $('recoveryFields').hidden=true;$('recoveryActions').hidden=true;
+  $('authTitle').textContent='SENHA ATUALIZADA';
+  $('authIntro').textContent='Sua senha foi alterada. Entre com a nova senha.';
+  $('authFields').hidden=false;$('authActions').hidden=false;$('forgotBtn').hidden=false;
+  $('authPassword').value='';$('newPassword').value='';$('confirmNewPassword').value='';
+  authMessage('Senha atualizada com sucesso. Faça login novamente.');
+ }catch(e){authMessage('Falha ao atualizar a senha: '+e.message)}
+ finally{btn.disabled=false}
 });
 $('logoutBtn').addEventListener('click',async()=>{await saveRemote(true);await supabase.auth.signOut();currentUser=null;profile=null;$('gameApp').hidden=true;$('authGate').hidden=false;$('authTitle').textContent='ENTRAR NO REINO';$('authIntro').textContent='Entre ou crie sua conta para salvar seu reino com segurança.';$('authFields').hidden=false;$('authActions').hidden=false;$('forgotBtn').hidden=false;$('rulerFields').hidden=true;$('rulerActions').hidden=true;authMessage('Você saiu da sua conta.')});
 ['authEmail','authPassword'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()}));
