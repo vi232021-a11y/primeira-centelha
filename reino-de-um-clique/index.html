@@ -91,6 +91,14 @@ button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #111b1
 @media(max-width:760px){.kingdom{min-height:285px}.panel{padding:14px}}
 
 @media(max-width:760px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.stat{display:flex;justify-content:space-between;align-items:center;padding:7px 12px}.stat small{display:inline}.stat strong{font-size:27px}.kingdom{min-height:260px}h1{font-size:15px}.panel{padding:12px}}
+.happiness-panel{margin:0 0 14px;background:linear-gradient(145deg,#2b4031,#213629)}
+.happiness-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.happiness-head h2{margin:0;font-family:Cinzel,Georgia,serif;font-size:15px;letter-spacing:1px}
+.happiness-head strong{font:700 25px Cinzel,Georgia,serif;color:var(--gold)}
+.happiness-track{height:15px;margin:12px 0 7px;background:#14251b;border:1px solid #71865d;padding:2px;box-shadow:inset 0 2px 4px #0007}
+.happiness-fill{height:100%;width:38%;background:linear-gradient(90deg,#a94f42,#d6aa55,#83b66c);transition:width .5s ease}
+.happiness-status{font:700 13px Inter,Arial,sans-serif;color:#e8d7a8}
+.happiness-details{font:12px/1.5 Inter,Arial,sans-serif;color:var(--muted);margin-top:4px}
 
 #authGate{position:fixed;inset:0;z-index:50;background:#101b15;display:grid;place-items:center;padding:18px;overflow:auto}
 .auth-card{width:min(460px,100%);background:#263a2a;border:3px solid #9b8955;box-shadow:7px 7px #080e0a;padding:22px}
@@ -146,6 +154,12 @@ button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #111b1
  <div class="stat"><small>⚒ Produção por segundo</small><strong id="rate">0</strong></div>
  <div class="stat"><small>🏰 População</small><strong id="population">0</strong></div>
 </section>
+<section class="panel happiness-panel" aria-label="Felicidade dos cidadãos">
+ <div class="happiness-head"><h2>FELICIDADE DOS CIDADÃOS</h2><strong id="happinessValue">38%</strong></div>
+ <div class="happiness-track" role="progressbar" aria-label="Felicidade do reino" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38"><div class="happiness-fill" id="happinessBar"></div></div>
+ <div class="happiness-status" id="happinessStatus">Insatisfeitos</div>
+ <div class="happiness-details" id="happinessDetails">A população precisa de melhores condições para prosperar.</div>
+</section>
 <div class="layout">
 <section class="panel">
  <h2>SEU REINO</h2>
@@ -180,7 +194,7 @@ const defs=[
  {id:'market',name:'Mercado',icon:'🏪',cost:1400,rate:18,desc:'Atrai comerciantes de outras terras.'},
  {id:'castle',name:'Fortaleza',icon:'🏰',cost:4200,rate:45,desc:'Consolida o poder do seu reino.'}
 ];
-const fresh=()=>({coins:0,counts:{},clickPower:1,toolLevel:0,last:Date.now(),total:0});
+const fresh=()=>({coins:0,counts:{},clickPower:1,toolLevel:0,happiness:38,last:Date.now(),total:0});
 let s=fresh(),toastTimer,currentUser=null,dirty=false,lastSaved='',lastSaveAt=0,profile=null;
 const supabase=window.supabase.createClient('https://mjcbkhqydzmugtleiolo.supabase.co','sb_publishable_vox9BHHMmKukNNZMtHQ9Ow_Xi1dZPXE');
 function authMessage(t){$('authNote').textContent=t}
@@ -219,13 +233,38 @@ async function loadRemote(){
  }else{s=fresh()}
  s.last=Date.now();dirty=true;await saveRemote(true);
 }
-function production(){return defs.reduce((sum,d)=>sum+(s.counts[d.id]||0)*d.rate,0)}
+function rawProduction(){return defs.reduce((sum,d)=>sum+(s.counts[d.id]||0)*d.rate,0)}
+function happinessMultiplier(){const h=s.happiness??38;return h<20?.85:h<40?.92:h<60?1:h<80?1.03:1.06}
+function production(){return rawProduction()*happinessMultiplier()}
+function happinessProfile(){
+ const pop=population(),n=id=>s.counts[id]||0;
+ if(!pop)return {target:42,details:'Ainda não há moradores suficientes para avaliar as condições do reino.'};
+ const housing=Math.min(100,(n('cottage')*4/pop)*100);
+ const food=Math.min(100,(n('farm')*10/pop)*100);
+ const jobs=Math.min(100,((n('farm')*4+n('sawmill')*5+n('mine')*5+n('market')*4+n('castle')*2)/(pop*.55))*100);
+ const safety=Math.min(100,30+n('castle')*35);
+ const market=Math.min(100,25+n('market')*35);
+ const leisure=Math.min(100,25+n('market')*8+n('castle')*5);
+ const target=housing*.20+food*.25+jobs*.15+safety*.15+market*.10+leisure*.15;
+ const weakest=[['moradia',housing],['alimentação',food],['emprego',jobs],['segurança',safety],['comércio',market],['lazer',leisure]].sort((a,b)=>a[1]-b[1])[0];
+ return {target,details:'Principal necessidade: '+weakest[0]+'. Moradia, comida, trabalho, segurança e lazer influenciam a satisfação.'};
+}
+function updateHappiness(elapsed=1){
+ const p=happinessProfile(),current=s.happiness??38,diff=p.target-current;
+ const speed=diff>0?.035:.12;
+ s.happiness=Math.max(0,Math.min(100,current+Math.sign(diff)*Math.min(Math.abs(diff),speed*elapsed)));
+}
 function fmt(n){if(n<1000)return (n%1? n.toFixed(1):Math.floor(n)).toLocaleString('pt-BR');const units=['',' mil',' mi',' bi',' tri'];let i=0;while(n>=1000&&i<units.length-1){n/=1000;i++}return n.toFixed(n<10?1:0).replace('.',',')+units[i]}
 function cost(d){return Math.ceil(d.cost*Math.pow(1.16,s.counts[d.id]||0))}
 function population(){return (s.counts.cottage||0)*4+(s.counts.farm||0)*2+(s.counts.sawmill||0)*3+(s.counts.mine||0)*5+(s.counts.market||0)*8+(s.counts.castle||0)*15}
 function notify(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1800)}
 function render(){
  $('coins').textContent=fmt(s.coins);$('rate').textContent=fmt(production());$('population').textContent=fmt(population());$('clickValue').textContent=fmt(s.clickPower);
+ const happiness=Math.round(s.happiness??38),profileNow=happinessProfile();
+ const status=happiness<20?'Muito infelizes':happiness<40?'Insatisfeitos':happiness<60?'Neutros':happiness<80?'Satisfeitos':'Muito felizes';
+ $('happinessValue').textContent=happiness+'%';$('happinessBar').style.width=happiness+'%';$('happinessStatus').textContent=status;
+ $('happinessDetails').textContent=profileNow.details+(happiness<20?' A insatisfação reduz a produção.':happiness>=80?' A alta satisfação concede um pequeno bônus de produção.':' A satisfação melhora lentamente e exige condições estáveis.');
+ $('happinessBar').parentElement.setAttribute('aria-valuenow',String(happiness));
  $('buildings').innerHTML=defs.map(d=>{const c=cost(d),n=s.counts[d.id]||0;return '<div class="building-card"><div><strong>'+d.icon+' '+d.name+' <span class="count">×'+n+'</span></strong><small>'+d.desc+'</small><small>Produção: +'+d.rate+' moedas/s</small></div><button data-buy="'+d.id+'" '+(s.coins<c?'disabled':'')+'>🪙 '+fmt(c)+'</button></div>'}).join('');
  $('buildings').querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>buy(b.dataset.buy)));
  const toolCost=Math.ceil(50*Math.pow(2.1,s.toolLevel));$('toolInfo').textContent='Nível '+s.toolLevel+' · Próximo custo: '+fmt(toolCost)+' moedas · +1 por clique.';
@@ -315,7 +354,8 @@ async function boot(){
  if(session){await afterLogin(session.user)}
 }
 boot().catch(e=>authMessage('Não foi possível iniciar: '+e.message));
-setInterval(()=>{const gain=production()/10;if(currentUser&&gain>0){s.coins+=gain;s.total+=gain;render();dirty=true}},100);
+setInterval(()=>{const gain=production()/10;if(currentUser&&gain>0){s.coins+=gain;s.total+=gain;dirty=true}},100);
+setInterval(()=>{if(!currentUser)return;const before=s.happiness??38;updateHappiness(1);if(Math.abs((s.happiness??38)-before)>.001)dirty=true;render()},1000);
 setInterval(()=>{saveRemote().catch(()=>{})},5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRemote(true)});
 window.addEventListener('beforeunload',()=>{saveRemote(true)});
