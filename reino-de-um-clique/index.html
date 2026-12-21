@@ -173,7 +173,7 @@ function render(){
 function buy(id){const d=defs.find(x=>x.id===id),c=cost(d);if(s.coins<c)return;s.coins-=c;s.counts[id]=(s.counts[id]||0)+1;save();render();notify(d.name+' construída!')}
 $('workBtn').addEventListener('click',()=>{s.coins+=s.clickPower;s.total+=s.clickPower;save();render();$('message').textContent='O trabalho rende frutos. Continue expandindo!'});
 $('toolUpgrade').addEventListener('click',()=>{const c=Math.ceil(50*Math.pow(2.1,s.toolLevel));if(s.coins<c)return;s.coins-=c;s.toolLevel++;s.clickPower++;save();render();notify('Ferramentas aprimoradas!')});
-$('resetBtn').addEventListener('click',()=>{if(!confirm('Apagar todo o progresso desta conta e começar novamente? Esta ação não pode ser desfeita.'))return;s=fresh();save();render();await saveRemote(true);notify('Um novo reino começa!')});
+$('resetBtn').addEventListener('click',async()=>{if(!confirm('Apagar todo o progresso desta conta e começar novamente? Esta ação não pode ser desfeita.'))return;s=fresh();save();render();await saveRemote(true);notify('Um novo reino começa!')});
 async function enterGame(){
  $('authGate').hidden=true;$('gameApp').hidden=false;
  $('accountLabel').textContent=(profile?.ruler_title&&profile?.ruler_name?profile.ruler_title+' '+profile.ruler_name+' · ':'')+(currentUser.email||'Conta conectada');
