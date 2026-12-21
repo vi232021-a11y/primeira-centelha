@@ -12,7 +12,8 @@
 button{font:inherit;color:inherit;cursor:pointer;border:3px solid #8d784b;background:#4a5935;padding:10px 12px;box-shadow:0 4px 0 #111b13;transition:transform .08s,filter .08s}button:hover:not(:disabled){filter:brightness(1.18)}button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #111b13}button:disabled{opacity:.45;cursor:not-allowed}
 header{max-width:1180px;margin:auto;padding:26px 18px 12px;text-align:center}h1{font:20px 'Press Start 2P',monospace;line-height:1.7;color:var(--gold);text-shadow:3px 3px #4c3820;margin:0 0 8px}.subtitle{color:var(--muted);font-size:24px}
 .wrap{max-width:1180px;margin:auto;padding:12px 18px 36px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.stat,.panel{background:var(--panel);border:3px solid var(--line);box-shadow:5px 5px 0 #0a120d}.stat{padding:12px;text-align:center}.stat small{display:block;color:var(--muted);font-size:19px}.stat strong{font-size:32px;color:var(--gold);font-weight:normal}
-.layout{display:grid;grid-template-columns:1.25fr .9fr;gap:14px}.panel{padding:15px}.panel h2{font:12px 'Press Start 2P';line-height:1.8;color:var(--gold);margin:0 0 13px}.kingdom{min-height:310px;position:relative;overflow:hidden;background:linear-gradient(#7eb6a0 0 48%,#a9c66c 48% 100%);border:4px solid #d5c18b;image-rendering:pixelated}
+.layout{display:grid;grid-template-columns:1.25fr .9fr;gap:14px}.panel{padding:15px}.panel h2{font:12px 'Press Start 2P';line-height:1.8;color:var(--gold);margin:0 0 13px}.kingdom-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:block}
+.kingdom{min-height:310px;position:relative;overflow:hidden;background:linear-gradient(#7eb6a0 0 48%,#a9c66c 48% 100%);border:4px solid #d5c18b;image-rendering:pixelated}
 .sky{position:absolute;inset:0 0 52% 0;background:linear-gradient(#6c9eb2,#b4d3b2)}.sun{position:absolute;right:12%;top:13%;width:38px;height:38px;background:#f5d77a;box-shadow:0 0 0 7px #f5d77a33}.cloud{position:absolute;top:26%;left:13%;width:65px;height:15px;background:#e8e8c8;box-shadow:12px -10px #e8e8c8,27px 0 #e8e8c8}
 .hill{position:absolute;bottom:35%;width:62%;height:65px;background:#6c9854;clip-path:polygon(0 100%,50% 0,100% 100%)}.hill.two{right:-5%;width:55%;height:85px;background:#83a95b}
 .ground{position:absolute;bottom:0;height:39%;width:100%;background:repeating-linear-gradient(90deg,#91b85d 0 24px,#9dc56a 24px 48px);border-top:5px solid #6e974d}
@@ -163,10 +164,8 @@ button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #111b1
 <div class="layout">
 <section class="panel">
  <h2>SEU REINO</h2>
- <div class="kingdom" aria-label="Paisagem pixel art do reino">
-  <div class="sky"></div><div class="sun"></div><div class="cloud"></div><div class="hill"></div><div class="hill two"></div><div class="ground"></div><div class="river"></div>
-  <div class="tree t1"></div><div class="tree t2"></div><div class="tree t3"></div>
-  <div class="castle"></div><div class="tower left"></div><div class="tower right"></div><div class="flag"></div>
+ <div class="kingdom" aria-label="Paisagem medieval em pixel art do reino">
+  <img class="kingdom-art" src="assets/kingdom-scene.svg" alt="Castelo medieval, casas, mercado, campos, árvores, rio e caminhos em pixel art">
   <div id="extraBuildings"></div><div class="scene-label" id="realmLevel">Aldeia recém-fundada</div>
  </div>
  <div class="click-area"><button class="click-btn" id="workBtn">⛏ TRABALHAR<span>+<b id="clickValue">1</b> moeda por clique</span></button><p class="hint">Clique para trabalhar e encher o tesouro do reino.</p></div>
