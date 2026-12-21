@@ -13,7 +13,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:3px solid #8d784b;backgr
 header{max-width:1180px;margin:auto;padding:26px 18px 12px;text-align:center}h1{font:20px 'Press Start 2P',monospace;line-height:1.7;color:var(--gold);text-shadow:3px 3px #4c3820;margin:0 0 8px}.subtitle{color:var(--muted);font-size:24px}
 .wrap{max-width:1180px;margin:auto;padding:12px 18px 36px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.stat,.panel{background:var(--panel);border:3px solid var(--line);box-shadow:5px 5px 0 #0a120d}.stat{padding:12px;text-align:center}.stat small{display:block;color:var(--muted);font-size:19px}.stat strong{font-size:32px;color:var(--gold);font-weight:normal}
 .layout{display:grid;grid-template-columns:1.25fr .9fr;gap:14px}.panel{padding:15px}.panel h2{font:12px 'Press Start 2P';line-height:1.8;color:var(--gold);margin:0 0 13px}
-.kingdom{min-height:310px;position:relative;overflow:hidden;background:linear-gradient(#7eb6a0 0 48%,#a9c66c 48% 100%);border:4px solid #d5c18b;image-rendering:pixelated}
+#kingdomCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;object-fit:cover}.kingdom{min-height:310px;position:relative;overflow:hidden;background:linear-gradient(#7eb6a0 0 48%,#a9c66c 48% 100%);border:4px solid #d5c18b;image-rendering:pixelated}
 .sky{position:absolute;inset:0 0 52% 0;background:linear-gradient(#6c9eb2,#b4d3b2)}.sun{position:absolute;right:12%;top:13%;width:38px;height:38px;background:#f5d77a;box-shadow:0 0 0 7px #f5d77a33}.cloud{position:absolute;top:26%;left:13%;width:65px;height:15px;background:#e8e8c8;box-shadow:12px -10px #e8e8c8,27px 0 #e8e8c8}
 .hill{position:absolute;bottom:35%;width:62%;height:65px;background:#6c9854;clip-path:polygon(0 100%,50% 0,100% 100%)}.hill.two{right:-5%;width:55%;height:85px;background:#83a95b}
 .ground{position:absolute;bottom:0;height:39%;width:100%;background:repeating-linear-gradient(90deg,#91b85d 0 24px,#9dc56a 24px 48px);border-top:5px solid #6e974d}
@@ -164,10 +164,8 @@ button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #111b1
 <div class="layout">
 <section class="panel">
  <h2>SEU REINO</h2>
- <div class="kingdom" aria-label="Paisagem pixel art do reino">
-  <div class="sky"></div><div class="sun"></div><div class="cloud"></div><div class="hill"></div><div class="hill two"></div><div class="ground"></div><div class="river"></div>
-  <div class="tree t1"></div><div class="tree t2"></div><div class="tree t3"></div>
-  <div class="castle"></div><div class="tower left"></div><div class="tower right"></div><div class="flag"></div>
+ <div class="kingdom" aria-label="Paisagem medieval em pixel art do reino">
+  <canvas id="kingdomCanvas" width="480" height="270" role="img" aria-label="Castelo, campos, rio, árvores e caminhos em pixel art"></canvas>
   <div id="extraBuildings"></div><div class="scene-label" id="realmLevel">Aldeia recém-fundada</div>
  </div>
  <div class="click-area"><button class="click-btn" id="workBtn">⛏ TRABALHAR<span>+<b id="clickValue">1</b> moeda por clique</span></button><p class="hint">Clique para trabalhar e encher o tesouro do reino.</p></div>
@@ -187,6 +185,57 @@ button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #111b1
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
+function drawKingdom(){
+ const canvas=$('kingdomCanvas'); if(!canvas)return;
+ const g=canvas.getContext('2d'); g.imageSmoothingEnabled=false;
+ const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+ const line=(pts,col)=>{g.fillStyle=col;pts.forEach(([x,y])=>g.fillRect(x,y,4,4))};
+ r(0,0,480,270,'#8fc2c4');r(0,0,480,112,'#78aebd');
+ // clouds and distant hills
+ [[48,38],[64,34],[80,38],[68,42],[330,54],[346,50],[362,54],[346,58]].forEach(([x,y])=>r(x,y,12,5,'#e8e6c9'));
+ r(0,112,480,35,'#b6cc91');r(0,128,480,30,'#91b66f');
+ for(let x=0;x<480;x+=8){r(x,142+(x%5)*2,8,15,x%3?'#6e9c61':'#7eaa68')}
+ // ground base
+ r(0,150,480,120,'#83b45f');r(0,154,480,4,'#6d9954');
+ // grass pixel clusters
+ for(let y=164;y<270;y+=16)for(let x=4;x<480;x+=20){
+  const n=(x*13+y*7)%17;
+  r(x+n%7,y+(n%3)*3,4,4,n%2?'#a7cb70':'#69994f');
+  if(n%4===0)r(x+7,y+5,4,4,'#d3d77e');
+ }
+ // river winding across the right side
+ const water=[[372,132,36,138],[360,144,24,30],[352,174,28,26],[344,200,30,28],[332,226,28,44]];
+ water.forEach(([x,y,w,h])=>r(x,y,w,h,'#4f9db4'));
+ water.forEach(([x,y,w,h])=>{r(x+4,y,w-8,4,'#78c8d0');r(x+8,y+12,w-16,4,'#8ad6d5')});
+ [[368,130],[360,142],[352,172],[344,198],[332,224]].forEach(([x,y])=>{r(x,y,44,4,'#d2c18a');r(x,y+4,4,12,'#b4a36f')});
+ // winding stone road to the keep
+ [[214,236,58,8],[226,220,50,8],[238,204,44,8],[246,188,36,8],[252,174,28,8]].forEach(([x,y,w,h])=>{r(x,y,w,h,'#b99c72');for(let k=0;k<w;k+=12)r(x+k,y+4,8,4,'#d4bd91')});
+ // castle shadow and main keep
+ r(177,151,132,8,'#52764b');
+ r(202,92,84,66,'#8a765b');r(206,96,76,58,'#c6b28a');r(210,100,68,50,'#d8c49a');
+ // keep battlements
+ for(let x=202;x<286;x+=16){r(x,84,8,16,'#bba780');r(x,82,8,4,'#74634e')}
+ // central gate
+ r(232,122,24,32,'#624b39');r(236,126,16,28,'#79583d');r(240,132,8,22,'#3e3b32');
+ // side towers
+ [[184,104],[268,104]].forEach(([x,y])=>{r(x,y,28,54,'#a58e6c');r(x+4,y+4,20,46,'#d1bd94');r(x-4,y-8,36,12,'#795b49');for(let k=0;k<36;k+=12)r(x-4+k,y-12,8,8,'#b89e76');r(x+8,y+24,8,14,'#52677a')});
+ // roofs and flags
+ r(184,88,28,8,'#a75e48');r(268,88,28,8,'#a75e48');r(238,62,4,22,'#574936');r(242,64,20,12,'#b94f45');r(242,76,12,4,'#e0b35d');
+ // windows
+ [[216,110],[264,110],[216,132],[264,132]].forEach(([x,y])=>{r(x,y,8,12,'#54717a');r(x+2,y,4,10,'#f3d78b')});
+ // trees with layered foliage
+ function tree(x,y,s=1){const q=(a)=>a*s;r(x+q(12),y+q(26),q(8),q(22),'#795238');r(x+q(4),y+q(12),q(24),q(20),'#356b43');r(x+q(0),y+q(8),q(28),q(16),'#4e8a4d');r(x+q(8),y,q(20),q(16),'#66a552');r(x+q(8),y+q(4),q(8),q(4),'#a0c66a');r(x+q(20),y+q(12),q(8),q(4),'#2f603d')}
+ [[42,154,1.4],[92,188,1],[320,156,1.2],[420,168,1.4],[72,222,.8],[300,218,.8]].forEach(a=>tree(...a));
+ // cottages and market huts
+ function house(x,y){r(x+4,y+12,42,30,'#8a6848');r(x+8,y+16,34,24,'#d5b985');r(x,y+8,50,10,'#9e5140');r(x+6,y,38,10,'#b9654b');r(x+20,y+26,12,16,'#604733');r(x+10,y+20,8,8,'#587b83');r(x+32,y+20,6,8,'#587b83')}
+ house(70,174);house(352,180);house(120,202);
+ // flowers and fences
+ for(let x=20;x<160;x+=24){r(x,250,12,4,'#795b3d');r(x,246,4,4,'#d6c58a')}
+ [[32,206],[160,178],[310,242],[430,220]].forEach(([x,y])=>{r(x,y,4,8,'#e8d47c');r(x+4,y-4,4,4,'#f4e8ad')});
+ // sun
+ r(408,28,24,24,'#f6d77c');r(404,32,4,16,'#f6d77c');r(432,32,4,16,'#f6d77c');
+}
+drawKingdom();
 const defs=[
  {id:'cottage',name:'Casa',icon:'🏠',cost:15,rate:.2,desc:'Moradores pagam pequenos impostos.'},
  {id:'farm',name:'Fazenda',icon:'🌾',cost:60,rate:1,desc:'Produz excedentes para o mercado.'},
