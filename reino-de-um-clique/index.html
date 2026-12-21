@@ -134,6 +134,20 @@ const fresh=()=>({coins:0,counts:{},clickPower:1,toolLevel:0,last:Date.now(),tot
 let s=fresh(),toastTimer,currentUser=null,dirty=false,lastSaved='',lastSaveAt=0,profile=null;
 const supabase=window.supabase.createClient('https://mjcbkhqydzmugtleiolo.supabase.co','sb_publishable_vox9BHHMmKukNNZMtHQ9Ow_Xi1dZPXE');
 function authMessage(t){$('authNote').textContent=t}
+let recoveryMode=false;
+// Ouvimos a recuperação logo após criar o cliente, antes da montagem do restante da interface.
+supabase.auth.onAuthStateChange((event,session)=>{
+ if(event==='PASSWORD_RECOVERY'){
+  recoveryMode=true;currentUser=session?.user||null;
+  $('gameApp').hidden=true;$('authGate').hidden=false;
+  $('authTitle').textContent='NOVA SENHA';
+  $('authIntro').textContent='Defina uma nova senha para sua conta.';
+  $('authFields').hidden=true;$('authActions').hidden=true;
+  $('rulerFields').hidden=true;$('rulerActions').hidden=true;$('forgotBtn').hidden=true;
+  $('recoveryFields').hidden=false;$('recoveryActions').hidden=false;
+  authMessage('Link de recuperação validado. Escolha sua nova senha.');
+ }
+});
 function save(){s.last=Date.now();dirty=true}
 async function saveRemote(force=false){
  if(!currentUser||!dirty)return;
@@ -202,19 +216,6 @@ $('signupBtn').addEventListener('click',async()=>{
  if(error){authMessage(error.message);return}
  if(!data.session){authMessage('Conta criada. Confirme seu e-mail e depois entre.');return}
  await afterLogin(data.user);
-});
-let recoveryMode=false;
-supabase.auth.onAuthStateChange((event,session)=>{
- if(event==='PASSWORD_RECOVERY'){
-  recoveryMode=true;currentUser=session?.user||null;
-  $('gameApp').hidden=true;$('authGate').hidden=false;
-  $('authTitle').textContent='NOVA SENHA';
-  $('authIntro').textContent='Defina uma nova senha para sua conta.';
-  $('authFields').hidden=true;$('authActions').hidden=true;
-  $('rulerFields').hidden=true;$('rulerActions').hidden=true;$('forgotBtn').hidden=true;
-  $('recoveryFields').hidden=false;$('recoveryActions').hidden=false;
-  authMessage('Link de recuperação validado. Escolha sua nova senha.');
- }
 });
 async function afterLogin(user){
  currentUser=user;
