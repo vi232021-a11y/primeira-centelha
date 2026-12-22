@@ -212,7 +212,7 @@ function drawKingdom(){
  const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
  const W=480,H=270;
  const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
- const asset=(col,row,x,y,w,h)=>{if(kingdomSpritesReady)g.drawImage(kingdomSprites,col*80,row*80,80,80,x,y,w,h);else if(spritesReady)g.drawImage(spriteAtlas,col*128,row*128,128,128,x,y,w,h)};
+ const asset=(col,row,x,y,w,h)=>{if(kingdomSpritesReady)g.drawImage(kingdomSprites,col*40,row*40,40,40,x,y,w,h);else if(spritesReady)g.drawImage(spriteAtlas,col*128,row*128,128,128,x,y,w,h)};
  const sprite=(col,row,x,y,w,h)=>{
   let target=null;
   if(row===4)target=[[0,3],[1,3],[2,3],[0,3]][col]||[0,3];
