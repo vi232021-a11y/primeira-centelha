@@ -226,7 +226,8 @@ function drawKingdom(){
  sprite(0,3,9,180,58,31);sprite(0,3,360,224,58,30);
  // Moradores um pouco maiores, alternando aparência e posição.
  const shift=phase%2?2:0;
- [[126,128,0],[158,157,1],[210,145,0],[282,157,1],[319,181,0],[101,218,1],[250,216,0],[376,144,1],[192,101,0]].forEach(([x,y,type],i)=>sprite(type,2,x+(i%2?shift:0),y,27,34));
+ // Cidadãos com silhuetas e ofícios distintos: camponês, mercador, guarda e artesão.
+ [[126,128,0],[158,157,1],[210,145,2],[282,157,3],[319,181,0],[101,218,1],[250,216,3],[376,144,2],[192,101,0]].forEach(([x,y,type],i)=>sprite(type,4,x+(i%2?shift:0),y,30,39));
  sprite(2,2,67,220,32,29);sprite(3,2,397,218,38,32);
  [[157,117],[340,111],[303,218],[66,91],[342,202],[120,244],[286,92]].forEach(([x,y],i)=>{rect(x,y,3,7,'#765039');rect(x-2,y-3,7,5,i%2?'#e9a8bd':'#f5d878')});
  [[115,154],[148,154],[316,168],[337,171],[28,245],[352,247]].forEach(([x,y])=>{rect(x,y,5,3,'#d4d0b9');rect(x+5,y+2,3,2,'#8c8b7c')});
