@@ -185,35 +185,102 @@ button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #111b1
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
+const terrainAtlas=new Image();
+terrainAtlas.src='assets/terrain-atlas.svg';
+let terrainReady=false,waterFrame=0;
+terrainAtlas.onload=()=>{terrainReady=true;drawKingdom()};
 function drawKingdom(){
  const canvas=$('kingdomCanvas');if(!canvas)return;
  const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
- const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
- r(0,0,480,270,'#85b65f');r(0,0,480,112,'#79adbd');
- [[36,30],[48,26],[60,30],[48,34],[330,48],[342,44],[354,48],[342,52]].forEach(([x,y])=>r(x,y,12,5,'#e9e8d2'));
- r(0,106,480,42,'#a8c58b');r(0,120,480,32,'#82aa70');
- for(let y=146;y<270;y+=12)for(let x=0;x<480;x+=16){const n=(x*7+y*11)%19;if(n%3===0)r(x+n%8,y,4,4,'#a8ca72');if(n%5===0)r(x+8,y+5,4,4,'#6d9a53')}
- // Estrada larga e sinuosa ligando a aldeia ao castelo
- [[214,246,72,24],[202,224,70,22],[194,204,66,20],[208,184,58,20],[220,164,50,20],[222,146,42,18],[216,130,38,16]].forEach(([x,y,w,h])=>{r(x-4,y,w+8,h,'#987b58');r(x,y,w,h,'#c7a77a')});
- [[232,254],[248,238],[216,220],[234,202],[244,184],[234,164],[228,146],[240,136]].forEach(([x,y])=>{r(x,y,8,4,'#dfc79a');r(x+12,y+7,4,4,'#a98a64')});
- // Riacho na lateral
- [[410,118,24,34],[400,148,28,34],[390,178,28,32],[378,206,30,32],[366,236,28,34]].forEach(([x,y,w,h])=>{r(x-4,y,w+8,h,'#b3a06e');r(x,y,w,h,'#4e9db5');r(x+4,y+4,w-8,4,'#83d0d3');r(x+8,y+17,w-14,4,'#6ab8c8')});
- // Castelo menor, visto de mais longe
- r(204,100,76,8,'#52774c');r(218,66,44,42,'#8e795d');r(222,70,36,38,'#d0bc91');r(226,74,28,30,'#dfc99a');
- r(214,58,12,50,'#a58e6c');r(254,58,12,50,'#a58e6c');r(210,54,20,8,'#a85c47');r(250,54,20,8,'#a85c47');
- for(let x=214;x<274;x+=12)r(x,50,8,8,'#bba780');
- r(234,88,12,20,'#624a37');r(238,92,4,16,'#3d3a32');
- [[220,76],[258,76]].forEach(([x,y])=>{r(x,y,4,8,'#587985');r(x+1,y,2,6,'#f3d88c')});
- r(238,34,3,18,'#594936');r(241,36,15,9,'#bd5147');
- function house(x,y,s=1,roof='#a95743'){const q=n=>Math.round(n*s);r(x+3*s,y+8*s,24*s,15*s,'#886744');r(x+5*s,y+9*s,20*s,12*s,'#d5b985');r(x,y+5*s,30*s,7*s,roof);r(x+4*s,y,22*s,7*s,roof);r(x+12*s,y+14*s,6*s,9*s,'#614832');r(x+6*s,y+10*s,5*s,5*s,'#5b8187')}
- [[68,150,1,'#a95743'],[112,166,.9,'#b66a4d'],[150,140,.85,'#a95743'],[300,150,.95,'#a95743'],[342,172,.85,'#9c5140'],[286,190,.8,'#a95743'],[92,210,.8,'#a75d47'],[320,220,.75,'#a95743']].forEach(a=>house(...a));
- function tree(x,y,s=1){const q=n=>Math.round(n*s);r(x+q(9),y+q(18),q(5),q(14),'#795238');r(x+q(2),y+q(8),q(20),q(14),'#356b43');r(x,y+q(5),q(24),q(12),'#4d884b');r(x+q(5),y,q(17),q(12),'#68a653');r(x+q(6),y+q(3),q(7),q(4),'#a4c96d');r(x+q(18),y+q(9),q(5),q(4),'#2f603d')}
- [[20,142,1.15],[48,188,.9],[80,126,.8],[132,194,1.05],[174,126,.75],[276,126,.9],[354,132,1.1],[430,154,1.1],[40,232,.8],[160,224,.8],[280,230,.9],[420,220,.9]].forEach(a=>tree(...a));
- for(let x=54;x<112;x+=12){r(x,184,8,3,'#795b3d');r(x,181,3,6,'#d5c18a')}
- [[58,202],[124,190],[176,176],[292,178],[370,202],[344,244],[116,242],[250,226]].forEach(([x,y],i)=>{r(x,y,4,4,i%2?'#f0d77b':'#f4e8ad');r(x+4,y+3,3,3,'#d88c91')});
- r(414,24,20,20,'#f6d77c');r(410,28,4,12,'#f6d77c');r(434,28,4,12,'#f6d77c');
+ const W=480,H=270,T=32;
+ const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+ const tile=(sx,sy,x,y,rot=0)=>{
+  if(!terrainReady)return;
+  if(!rot){g.drawImage(terrainAtlas,sx,sy,128,128,x,y,T,T);return}
+  g.save();g.translate(x+T/2,y+T/2);g.rotate(rot);g.drawImage(terrainAtlas,sx,sy,128,128,-T/2,-T/2,T,T);g.restore();
+ };
+ // Base de terreno em mosaico: a paisagem deixa de ser um conjunto de blocos de cor.
+ rect(0,0,W,H,'#477b43');
+ for(let y=0;y<9;y++)for(let x=0;x<15;x++){
+  const n=(x*13+y*7)%11;
+  tile(n===0?128:0,0,x*T,y*T);
+ }
+ // Bosque e canteiros na periferia.
+ [[0,0],[64,0],[416,0],[0,192],[416,192],[64,224],[352,224]].forEach(([x,y])=>tile(128,0,x,y));
+ // Rio na margem direita, com margens de pedra e reflexos.
+ for(let y=0;y<9;y++)tile(0,128,448,y*T);
+ for(let y=0;y<8;y++)tile(384,0,416,y*T);
+ // Caminho principal em curva, ligando castelo, praça e entrada.
+ for(let x=2;x<14;x++)tile(256,128,x*T,160);
+ for(let y=2;y<7;y++)tile(256,128,224,y*T,Math.PI/2);
+ tile(256,128,224,160);
+ // Praça central de pedra.
+ tile(256,256,224,128);
+ // Campos de cultivo.
+ tile(0,384,32,128);tile(0,384,64,128);tile(0,384,32,160);tile(0,384,64,160);
+ // Castelo no alto: muralha, torres, telhados e estandartes.
+ rect(172,76,140,12,'#536d43');rect(180,38,124,48,'#756b61');rect(188,42,108,40,'#d4c49b');
+ rect(176,28,22,58,'#c5b48d');rect(284,28,22,58,'#c5b48d');
+ rect(170,24,34,10,'#526d91');rect(278,24,34,10,'#526d91');
+ rect(184,14,112,18,'#d9c9a4');rect(194,6,92,12,'#526d91');
+ rect(204,0,72,9,'#334d78');rect(218,0,42,5,'#d8c9a8');
+ for(let x=180;x<310;x+=12){rect(x,36,7,8,'#e0d0aa');rect(x+3,39,3,3,'#fff0bf')}
+ rect(226,54,22,32,'#5b4636');rect(232,58,10,28,'#302c2b');rect(236,69,3,3,'#e9bd59');
+ [[184,48],[286,48],[212,28],[264,28]].forEach(([x,y])=>{rect(x,y,5,10,'#4e7181');rect(x+1,y+1,3,6,'#e5d18b')});
+ rect(190,2,2,20,'#493b2e');rect(192,3,18,8,'#d4a642');rect(288,12,2,18,'#493b2e');rect(290,13,16,7,'#b94e43');
+ // Casas com telhados em camadas, vigas, portas e janelas iluminadas.
+ function house(x,y,roof='#a94f3f',scale=1){
+  const q=n=>Math.round(n*scale);
+  rect(x+q(4),y+q(20),q(54),q(30),'#554333');
+  rect(x+q(8),y+q(22),q(46),q(26),'#d5b985');
+  rect(x+q(3),y+q(17),q(56),q(8),'#593e32');
+  rect(x+q(7),y+q(10),q(48),q(12),roof);
+  rect(x+q(13),y+q(4),q(36),q(8),roof);
+  rect(x+q(9),y+q(18),q(44),q(3),'#e2a65d');
+  for(let k=0;k<4;k++)rect(x+q(10+k*12),y+q(11+k%2*2),q(3),q(7),'#6f4033');
+  rect(x+q(29),y+q(32),q(10),q(18),'#684832');rect(x+q(31),y+q(34),q(6),q(16),'#3e3028');
+  rect(x+q(13),y+q(27),q(9),q(9),'#466b78');rect(x+q(14),y+q(28),q(7),q(7),'#f2cf7a');
+  rect(x+q(44),y+q(27),q(8),q(9),'#466b78');rect(x+q(45),y+q(28),q(6),q(7),'#f2cf7a');
+  rect(x+q(0),y+q(50),q(64),q(4),'#4a3d2d');
+ }
+ house(42,105,'#a94f3f',.9);house(350,110,'#405b83',.9);house(82,190,'#405b83',.85);house(330,190,'#a94f3f',.85);
+ // Oficina do ferreiro, com fornalha acesa.
+ rect(78,145,70,36,'#6b4a32');rect(84,137,58,12,'#40516a');rect(90,129,46,10,'#40516a');
+ rect(103,155,20,25,'#352b26');rect(108,161,10,16,'#f18a35');rect(110,165,6,9,'#ffd36b');
+ rect(96,151,6,7,'#d5b985');rect(126,151,6,7,'#d5b985');
+ // Barracas do mercado e toldos listrados.
+ function stall(x,y,cloth){
+  rect(x,y+14,42,22,'#76502f');rect(x+4,y+18,34,15,'#b77a3f');
+  rect(x-2,y+5,46,10,'#69442c');rect(x,y,42,8,cloth);
+  for(let k=0;k<6;k+=2)rect(x+k*7,y,7,8,'#f2dfb6');
+  rect(x+5,y+22,8,5,'#d5a34d');rect(x+18,y+22,8,5,'#9e493b');rect(x+30,y+22,7,5,'#d5a34d');
+ }
+ stall(150,190,'#b64d43');stall(204,190,'#466d9c');
+ // Fonte da praça.
+ rect(236,137,38,7,'#6d6255');rect(240,132,30,7,'#c4bda5');rect(244,127,22,6,'#4f9db3');
+ rect(250,119,10,10,'#d8c9a6');rect(253,112,4,10,'#8ed1d0');rect(246,139,18,3,'#e8dfc5');
+ // Árvores em copas sobrepostas com troncos e luz.
+ function tree(x,y,s=1){
+  const z=n=>Math.round(n*s);
+  rect(x+z(10),y+z(20),z(8),z(18),'#765036');
+  rect(x+z(2),y+z(10),z(25),z(16),'#28583a');
+  rect(x,y+z(5),z(28),z(16),'#397847');
+  rect(x+z(5),y,z(19),z(14),'#55964c');
+  rect(x+z(7),y+z(3),z(8),z(5),'#91bd60');
+  rect(x+z(19),y+z(12),z(6),z(5),'#2d623e');
+ }
+ [[8,34,1.2],[42,40,.8],[378,40,1.1],[430,80,.9],[8,205,1.1],[170,224,.8],[290,225,.8],[390,226,1.1]].forEach(a=>tree(...a));
+ // Cercas, canteiros e luminárias.
+ for(let x=24;x<94;x+=12){rect(x,176,9,3,'#76502f');rect(x+2,172,3,10,'#b58b54')}
+ [[26,186],[66,184],[300,178],[312,180],[390,160],[170,120]].forEach(([x,y],i)=>{rect(x,y,4,4,i%2?'#f3d66e':'#e6a3bd');rect(x+4,y+3,3,3,'#fff0c1')});
+ [[150,155],[310,154],[188,117],[285,117]].forEach(([x,y])=>{rect(x,y,4,15,'#493d30');rect(x-3,y-4,10,8,'#e8b64e');rect(x-1,y-2,6,4,'#ffe18a')});
+ // Água cintilante e bandeiras animadas.
+ const phase=waterFrame++%4;
+ for(let y=28;y<264;y+=36){rect(454+phase*2,y,12,3,'#83d7d8');rect(462-phase,y+13,8,2,'#b2e8dc')}
+ rect(194,13,3,13,'#493b2e');rect(197,14,12,6,phase%2?'#d9ae42':'#bf5045');
 }
 drawKingdom();
+let sceneAnim=setInterval(()=>{if(terrainReady)drawKingdom()},650);
 const defs=[
  {id:'cottage',name:'Casa',icon:'🏠',cost:15,rate:.2,desc:'Moradores pagam pequenos impostos.'},
  {id:'farm',name:'Fazenda',icon:'🌾',cost:60,rate:1,desc:'Produz excedentes para o mercado.'},
