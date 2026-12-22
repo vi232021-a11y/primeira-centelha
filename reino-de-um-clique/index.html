@@ -197,18 +197,21 @@ header,.account-bar,.wrap{max-width:1440px}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const terrainAtlas=new Image(),spriteAtlas=new Image();
+const terrainAtlas=new Image(),spriteAtlas=new Image(),tavernImage=new Image();
 terrainAtlas.src='assets/terrain-atlas.svg';
 spriteAtlas.src='assets/village-sprites.svg';
-let terrainReady=false,spritesReady=false,waterFrame=0;
+tavernImage.src='assets/tavern.png';
+let terrainReady=false,spritesReady=false,tavernReady=false,waterFrame=0;
 terrainAtlas.onload=()=>{terrainReady=true;drawKingdom()};
 spriteAtlas.onload=()=>{spritesReady=true;drawKingdom()};
+tavernImage.onload=()=>{tavernReady=true;drawKingdom()};
 function drawKingdom(){
  const canvas=$('kingdomCanvas');if(!canvas)return;
  const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
  const W=480,H=270;
  const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
  const sprite=(col,row,x,y,w,h)=>{if(spritesReady)g.drawImage(spriteAtlas,col*128,row*128,128,128,x,y,w,h)};
+ const tavern=(x,y,w,h)=>{if(tavernReady)g.drawImage(tavernImage,x,y,w,h)};
  const path=(commands)=>{g.beginPath();commands(g)};
  // Campo amplo, com variação de cor em manchas irregulares.
  rect(0,0,W,H,'#56864b');
@@ -250,7 +253,7 @@ function drawKingdom(){
  // Castelo ao fundo; casas e serviços em escala coerente com o atlas.
  sprite(4,6,166,1,128,119);
  sprite(3,6,42,35,76,82);          // moinho
- sprite(0,5,55,119,83,88);         // taverna — referência estética principal
+ tavern(42,112,112,84);            // taverna detalhada — novo padrão arquitetônico
  sprite(2,6,143,166,76,79);        // oficina do ferreiro
  sprite(1,5,355,34,75,83);         // capela
  sprite(2,5,354,157,75,78);        // celeiro
