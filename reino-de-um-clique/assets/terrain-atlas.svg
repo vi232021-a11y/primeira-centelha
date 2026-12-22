@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" shape-rendering="crispEdges">
+<title>Reino de um Clique — atlas inicial de terreno</title>
+<defs>
+ <g id="grass">
+  <rect width="128" height="128" fill="#477b43"/><rect y="0" width="128" height="8" fill="#5f984d"/><rect y="8" width="128" height="8" fill="#548b47"/>
+  <path d="M8 24h16v8H8zM48 40h24v8H48zM88 20h16v8H88zM20 88h24v8H20zM72 104h24v8H72zM104 72h16v8h-16z" fill="#3e6d3c"/>
+  <path d="M16 52h8v8h-8zM36 16h8v8h-8zM76 64h8v8h-8zM108 40h8v8h-8zM52 112h8v8h-8z" fill="#78ad58"/>
+  <path d="M12 72h8v8h-8zM92 92h8v8h-8zM60 28h8v8h-8z" fill="#91bd64"/>
+ </g>
+ <g id="flower">
+  <rect width="128" height="128" fill="#477b43"/><path d="M8 24h16v8H8zM48 40h24v8H48zM88 20h16v8H88zM20 88h24v8H20zM72 104h24v8H72z" fill="#3e6d3c"/>
+  <path d="M18 58h5v15h-5zM16 62h9v5h-9zM82 28h5v15h-5zM78 33h13v5H78zM50 94h5v16h-5zM46 99h13v5H46z" fill="#a9c86a"/>
+  <g fill="#f5d878"><rect x="14" y="54" width="5" height="5"/><rect x="22" y="54" width="5" height="5"/><rect x="18" y="50" width="5" height="5"/><rect x="18" y="58" width="5" height="5"/></g>
+  <g fill="#e9a8bd"><rect x="78" y="24" width="5" height="5"/><rect x="86" y="24" width="5" height="5"/><rect x="82" y="20" width="5" height="5"/><rect x="82" y="28" width="5" height="5"/></g>
+  <g fill="#fff0bd"><rect x="46" y="90" width="5" height="5"/><rect x="54" y="90" width="5" height="5"/><rect x="50" y="86" width="5" height="5"/><rect x="50" y="94" width="5" height="5"/></g>
+ </g>
+ <g id="dirt">
+  <rect width="128" height="128" fill="#96704b"/><rect width="128" height="8" fill="#ad865b"/>
+  <path d="M8 20h24v8H8zM52 12h16v8H52zM88 36h28v8H88zM24 68h20v8H24zM72 88h32v8H72zM12 108h24v8H12z" fill="#805d40"/>
+  <path d="M16 40h8v8h-8zM64 52h8v8h-8zM104 76h8v8h-8zM44 100h8v8h-8zM84 16h8v8h-8z" fill="#c19a6a"/>
+  <path d="M36 32h8v4h-8zM92 60h8v4h-8zM16 88h8v4h-8zM60 116h8v4h-8z" fill="#d0ad7b"/>
+ </g>
+ <g id="stone">
+  <rect width="128" height="128" fill="#8c8b7c"/><path d="M0 0h128v8H0z" fill="#aaa99a"/>
+  <path d="M0 8h32v28H0zM36 8h44v28H36zM84 8h44v28H84zM0 40h24v28H0zM28 40h48v28H28zM80 40h48v28H80zM0 72h40v28H0zM44 72h40v28H44zM88 72h40v28H88zM0 104h28v24H0zM32 104h48v24H32zM84 104h44v24H84z" fill="#b6b4a3" stroke="#696e68" stroke-width="4"/>
+  <path d="M8 14h16v4H8zM44 14h24v4H44zM92 14h24v4H92zM8 48h10v4H8zM38 48h28v4H38zM92 80h24v4H92z" fill="#d4d0b9"/>
+ </g>
+ <g id="water">
+  <rect width="128" height="128" fill="#286f91"/><path d="M0 16h128v8H0zM0 72h128v8H0z" fill="#3289a8"/>
+  <path d="M8 32h40v6H8zM68 48h48v6H68zM24 96h36v6H24zM84 112h28v6H84z" fill="#67c3cf"/>
+  <path d="M16 44h20v4H16zM84 60h28v4H84zM44 108h16v4H44z" fill="#a0e0d8"/>
+  <path d="M0 0h128v6H0zM0 122h128v6H0z" fill="#1e5b7b"/>
+ </g>
+ <g id="field">
+  <rect width="128" height="128" fill="#87613f"/><path d="M0 12h128v6H0zM0 44h128v6H0zM0 76h128v6H0zM0 108h128v6H0z" fill="#674a35"/>
+  <path d="M8 20h8v20H8zM28 20h8v20h-8zM48 20h8v20h-8zM68 20h8v20h-8zM88 20h8v20h-8zM108 20h8v20h-8z" fill="#d2a64c"/>
+  <path d="M8 52h8v20H8zM28 52h8v20h-8zM48 52h8v20h-8zM68 52h8v20h-8zM88 52h8v20h-8zM108 52h8v20h-8z" fill="#e0bc5d"/>
+  <path d="M8 84h8v20H8zM28 84h8v20h-8zM48 84h8v20h-8zM68 84h8v20h-8zM88 84h8v20h-8zM108 84h8v20h-8z" fill="#c79640"/>
+ </g>
+ <g id="pathedge">
+  <rect width="128" height="128" fill="#477b43"/><path d="M0 24h128v80H0z" fill="#98744e"/><path d="M0 32h128v64H0z" fill="#c4a477"/>
+  <path d="M8 36h16v8H8zM40 48h12v8H40zM88 36h20v8H88zM20 76h16v8H20zM72 68h20v8H72zM108 84h12v8h-12z" fill="#e0c18e"/>
+  <path d="M0 24h128v8H0zM0 96h128v8H0z" fill="#6b573e"/>
+  <path d="M12 12h8v8h-8zM104 12h8v8h-8zM52 108h8v8h-8z" fill="#6e9d50"/>
+ </g>
+</defs>
+<use href="#grass" x="0" y="0"/><use href="#flower" x="128" y="0"/><use href="#dirt" x="256" y="0"/><use href="#stone" x="384" y="0"/>
+<use href="#water" x="0" y="128"/><use href="#field" x="128" y="128"/><use href="#pathedge" x="256" y="128"/><use href="#grass" x="384" y="128"/>
+<use href="#flower" x="0" y="256"/><use href="#dirt" x="128" y="256"/><use href="#stone" x="256" y="256"/><use href="#water" x="384" y="256"/>
+<use href="#field" x="0" y="384"/><use href="#pathedge" x="128" y="384"/><use href="#grass" x="256" y="384"/><use href="#flower" x="384" y="384"/>
+</svg>
