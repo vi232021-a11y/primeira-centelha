@@ -185,10 +185,12 @@ button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #111b1
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const terrainAtlas=new Image();
+const terrainAtlas=new Image(),spriteAtlas=new Image();
 terrainAtlas.src='assets/terrain-atlas.svg';
-let terrainReady=false,waterFrame=0;
+spriteAtlas.src='assets/village-sprites.svg';
+let terrainReady=false,spritesReady=false,waterFrame=0;
 terrainAtlas.onload=()=>{terrainReady=true;drawKingdom()};
+spriteAtlas.onload=()=>{spritesReady=true;drawKingdom()};
 function drawKingdom(){
  const canvas=$('kingdomCanvas');if(!canvas)return;
  const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
@@ -196,88 +198,59 @@ function drawKingdom(){
  const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
  const tile=(sx,sy,x,y,rot=0)=>{
   if(!terrainReady)return;
-  if(!rot){g.drawImage(terrainAtlas,sx,sy,128,128,x,y,T,T);return}
-  g.save();g.translate(x+T/2,y+T/2);g.rotate(rot);g.drawImage(terrainAtlas,sx,sy,128,128,-T/2,-T/2,T,T);g.restore();
+  g.save();g.translate(x+T/2,y+T/2);if(rot)g.rotate(rot);
+  g.drawImage(terrainAtlas,sx,sy,128,128,-T/2,-T/2,T,T);g.restore();
  };
- // Base de terreno em mosaico: a paisagem deixa de ser um conjunto de blocos de cor.
+ const sprite=(col,row,x,y,w,h,frame=0)=>{
+  if(!spritesReady)return;
+  g.drawImage(spriteAtlas,col*128,row*128,128,128,x,y,w,h);
+ };
+ // Terreno contínuo com clareiras e variação de textura.
  rect(0,0,W,H,'#477b43');
  for(let y=0;y<9;y++)for(let x=0;x<15;x++){
-  const n=(x*13+y*7)%11;
+  const n=(x*13+y*7)%13;
   tile(n===0?128:0,0,x*T,y*T);
  }
- // Bosque e canteiros na periferia.
- [[0,0],[64,0],[416,0],[0,192],[416,192],[64,224],[352,224]].forEach(([x,y])=>tile(128,0,x,y));
- // Rio na margem direita, com margens de pedra e reflexos.
+ // Bosque de fundo em diferentes planos.
+ [[-7,4,0,0,52,58],[31,0,1,0,44,56],[395,2,0,0,54,62],[438,43,1,0,45,54],[3,207,0,0,48,58],[160,220,1,0,42,48],[380,220,0,0,54,58]].forEach(([x,y,col,row,w,h])=>sprite(col,row,x,y,w,h));
+ // Rio sinuoso com margens verdes e reflexos animados.
  for(let y=0;y<9;y++)tile(0,128,448,y*T);
- for(let y=0;y<8;y++)tile(384,0,416,y*T);
- // Caminho principal em curva, ligando castelo, praça e entrada.
- for(let x=2;x<14;x++)tile(256,128,x*T,160);
- for(let y=2;y<7;y++)tile(256,128,224,y*T,Math.PI/2);
- tile(256,128,224,160);
- // Praça central de pedra.
+ for(let y=0;y<7;y++)tile(384,0,416,y*T);
+ for(let y=0;y<9;y++){const x=416-(y>3?32:0);tile(0,128,x,y*T)}
+ // Caminho estreito, ramificado, em tons de terra.
+ for(let x=2;x<14;x++)tile(256,0,x*T,160);
+ for(let y=3;y<7;y++)tile(256,0,224,y*T,Math.PI/2);
+ for(let x=6;x<11;x++)tile(256,0,x*T,224);
  tile(256,256,224,128);
- // Campos de cultivo.
- tile(0,384,32,128);tile(0,384,64,128);tile(0,384,32,160);tile(0,384,64,160);
- // Castelo no alto: muralha, torres, telhados e estandartes.
- rect(172,76,140,12,'#536d43');rect(180,38,124,48,'#756b61');rect(188,42,108,40,'#d4c49b');
- rect(176,28,22,58,'#c5b48d');rect(284,28,22,58,'#c5b48d');
- rect(170,24,34,10,'#526d91');rect(278,24,34,10,'#526d91');
- rect(184,14,112,18,'#d9c9a4');rect(194,6,92,12,'#526d91');
- rect(204,0,72,9,'#334d78');rect(218,0,42,5,'#d8c9a8');
- for(let x=180;x<310;x+=12){rect(x,36,7,8,'#e0d0aa');rect(x+3,39,3,3,'#fff0bf')}
- rect(226,54,22,32,'#5b4636');rect(232,58,10,28,'#302c2b');rect(236,69,3,3,'#e9bd59');
- [[184,48],[286,48],[212,28],[264,28]].forEach(([x,y])=>{rect(x,y,5,10,'#4e7181');rect(x+1,y+1,3,6,'#e5d18b')});
+ // Campos e cercas.
+ [[24,145],[56,145],[24,177],[56,177],[88,177]].forEach(([x,y])=>tile(0,384,x,y));
+ sprite(0,3,14,154,58,40);sprite(0,3,72,154,48,40);
+ // Castelo com silhueta em camadas e torres.
+ rect(163,74,154,12,'#536d43');rect(178,38,124,49,'#756b61');rect(185,42,110,40,'#d4c49b');
+ rect(171,28,28,58,'#c5b48d');rect(281,28,28,58,'#c5b48d');
+ rect(166,22,38,13,'#526d91');rect(276,22,38,13,'#526d91');
+ rect(183,13,114,21,'#d9c9a4');rect(194,5,92,13,'#526d91');
+ rect(205,0,70,9,'#334d78');rect(219,0,42,5,'#d8c9a8');
+ for(let x=180;x<306;x+=12){rect(x,37,7,8,'#e0d0aa');rect(x+3,40,3,3,'#fff0bf')}
+ rect(226,54,22,32,'#5b4636');rect(232,58,10,28,'#302c2b');
  rect(190,2,2,20,'#493b2e');rect(192,3,18,8,'#d4a642');rect(288,12,2,18,'#493b2e');rect(290,13,16,7,'#b94e43');
- // Casas com telhados em camadas, vigas, portas e janelas iluminadas.
- function house(x,y,roof='#a94f3f',scale=1){
-  const q=n=>Math.round(n*scale);
-  rect(x+q(4),y+q(20),q(54),q(30),'#554333');
-  rect(x+q(8),y+q(22),q(46),q(26),'#d5b985');
-  rect(x+q(3),y+q(17),q(56),q(8),'#593e32');
-  rect(x+q(7),y+q(10),q(48),q(12),roof);
-  rect(x+q(13),y+q(4),q(36),q(8),roof);
-  rect(x+q(9),y+q(18),q(44),q(3),'#e2a65d');
-  for(let k=0;k<4;k++)rect(x+q(10+k*12),y+q(11+k%2*2),q(3),q(7),'#6f4033');
-  rect(x+q(29),y+q(32),q(10),q(18),'#684832');rect(x+q(31),y+q(34),q(6),q(16),'#3e3028');
-  rect(x+q(13),y+q(27),q(9),q(9),'#466b78');rect(x+q(14),y+q(28),q(7),q(7),'#f2cf7a');
-  rect(x+q(44),y+q(27),q(8),q(9),'#466b78');rect(x+q(45),y+q(28),q(6),q(7),'#f2cf7a');
-  rect(x+q(0),y+q(50),q(64),q(4),'#4a3d2d');
- }
- house(42,105,'#a94f3f',.9);house(350,110,'#405b83',.9);house(82,190,'#405b83',.85);house(330,190,'#a94f3f',.85);
- // Oficina do ferreiro, com fornalha acesa.
- rect(78,145,70,36,'#6b4a32');rect(84,137,58,12,'#40516a');rect(90,129,46,10,'#40516a');
- rect(103,155,20,25,'#352b26');rect(108,161,10,16,'#f18a35');rect(110,165,6,9,'#ffd36b');
- rect(96,151,6,7,'#d5b985');rect(126,151,6,7,'#d5b985');
- // Barracas do mercado e toldos listrados.
- function stall(x,y,cloth){
-  rect(x,y+14,42,22,'#76502f');rect(x+4,y+18,34,15,'#b77a3f');
-  rect(x-2,y+5,46,10,'#69442c');rect(x,y,42,8,cloth);
-  for(let k=0;k<6;k+=2)rect(x+k*7,y,7,8,'#f2dfb6');
-  rect(x+5,y+22,8,5,'#d5a34d');rect(x+18,y+22,8,5,'#9e493b');rect(x+30,y+22,7,5,'#d5a34d');
- }
- stall(150,190,'#b64d43');stall(204,190,'#466d9c');
- // Fonte da praça.
- rect(236,137,38,7,'#6d6255');rect(240,132,30,7,'#c4bda5');rect(244,127,22,6,'#4f9db3');
- rect(250,119,10,10,'#d8c9a6');rect(253,112,4,10,'#8ed1d0');rect(246,139,18,3,'#e8dfc5');
- // Árvores em copas sobrepostas com troncos e luz.
- function tree(x,y,s=1){
-  const z=n=>Math.round(n*s);
-  rect(x+z(10),y+z(20),z(8),z(18),'#765036');
-  rect(x+z(2),y+z(10),z(25),z(16),'#28583a');
-  rect(x,y+z(5),z(28),z(16),'#397847');
-  rect(x+z(5),y,z(19),z(14),'#55964c');
-  rect(x+z(7),y+z(3),z(8),z(5),'#91bd60');
-  rect(x+z(19),y+z(12),z(6),z(5),'#2d623e');
- }
- [[8,34,1.2],[42,40,.8],[378,40,1.1],[430,80,.9],[8,205,1.1],[170,224,.8],[290,225,.8],[390,226,1.1]].forEach(a=>tree(...a));
- // Cercas, canteiros e luminárias.
- for(let x=24;x<94;x+=12){rect(x,176,9,3,'#76502f');rect(x+2,172,3,10,'#b58b54')}
- [[26,186],[66,184],[300,178],[312,180],[390,160],[170,120]].forEach(([x,y],i)=>{rect(x,y,4,4,i%2?'#f3d66e':'#e6a3bd');rect(x+4,y+3,3,3,'#fff0c1')});
- [[150,155],[310,154],[188,117],[285,117]].forEach(([x,y])=>{rect(x,y,4,15,'#493d30');rect(x-3,y-4,10,8,'#e8b64e');rect(x-1,y-2,6,4,'#ffe18a')});
- // Água cintilante e bandeiras animadas.
+ // Construções agora vêm de sprites independentes do atlas.
+ sprite(2,0,32,99,66,65);sprite(3,0,351,104,66,65);
+ sprite(0,1,72,130,72,67);sprite(1,1,152,183,51,43);sprite(1,1,207,183,51,43);
+ sprite(2,1,360,35,67,72);sprite(3,1,232,119,42,43);
+ // Árvores de primeiro plano e cercas com perspectiva simples.
+ sprite(0,0,5,180,48,56);sprite(1,0,391,172,48,64);sprite(0,0,282,205,46,54);
+ sprite(0,3,20,177,70,42);sprite(0,3,330,210,62,38);
+ // Habitantes: pequenos, porém identificáveis; alternam levemente a posição.
+ const step=(waterFrame%4<2?0:2);
+ [[144,146,0],[184,166,1],[276,160,0],[310,188,1],[98,207,0],[263,218,0],[350,148,1],[212,116,0]].forEach(([x,y,i],n)=>sprite(i,2,x+(n%2?step:0),y,19,25));
+ // Animais próximos às áreas de cultivo.
+ sprite(2,2,75,217,28,26);sprite(3,2,390,218,35,29);
+ // Reflexos da água, fumaça da forja e bandeiras em animação.
  const phase=waterFrame++%4;
- for(let y=28;y<264;y+=36){rect(454+phase*2,y,12,3,'#83d7d8');rect(462-phase,y+13,8,2,'#b2e8dc')}
+ for(let y=25;y<260;y+=32){rect(451+(phase%2)*3,y,13,3,'#83d7d8');rect(462-(phase%2)*2,y+13,8,2,'#b2e8dc')}
  rect(194,13,3,13,'#493b2e');rect(197,14,12,6,phase%2?'#d9ae42':'#bf5045');
+ rect(104,119-(phase%2)*3,5,9,'#b9c4b5');rect(109,110-(phase%2)*3,7,6,'#d5d1bd');
 }
 drawKingdom();
 let sceneAnim=setInterval(()=>{if(terrainReady)drawKingdom()},650);
