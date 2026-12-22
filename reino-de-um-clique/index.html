@@ -194,37 +194,40 @@ spriteAtlas.onload=()=>{spritesReady=true;drawKingdom()};
 function drawKingdom(){
  const canvas=$('kingdomCanvas');if(!canvas)return;
  const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
- const W=480,H=270,T=32;
+ const W=480,H=270;
  const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
  const sprite=(col,row,x,y,w,h)=>{if(spritesReady)g.drawImage(spriteAtlas,col*128,row*128,128,128,x,y,w,h)};
- rect(0,0,W,H,'#477b43');
- if(terrainReady){for(let y=0;y<9;y++)for(let x=0;x<15;x++){const flower=(x*7+y*11)%17===0;g.drawImage(terrainAtlas,flower?128:0,0,128,128,x*T,y*T,T,T)}}
- // Rio sinuoso com margens naturais.
- g.beginPath();g.moveTo(455,-8);g.bezierCurveTo(420,40,462,76,431,117);g.bezierCurveTo(410,152,446,191,415,224);g.lineTo(432,282);g.lineTo(480,282);g.lineTo(480,-8);g.closePath();g.fillStyle='#286f91';g.fill();g.strokeStyle='#6f9c67';g.lineWidth=8;g.stroke();g.strokeStyle='#1e5b7b';g.lineWidth=3;g.stroke();
+ // Grama orgânica: textura irregular, sem repetição de ladrilhos.
+ rect(0,0,W,H,'#56864b');
+ let seed=9271;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+ for(let i=0;i<580;i++){const x=rnd()*W,y=rnd()*H,r=1+rnd()*2.4;rect(x,y,r,r,rnd()>.5?'#669653':rnd()>.5?'#477b43':'#79a65b')}
+ for(let i=0;i<72;i++){const x=rnd()*W,y=rnd()*H;rect(x,y,2+rnd()*3,2+rnd()*2,rnd()>.5?'#8bb86b':'#3f7140')}
+ for(let i=0;i<27;i++){const x=rnd()*W,y=rnd()*H;rect(x,y,2,3,rnd()>.5?'#f2d77a':'#e9a8bd')}
+ // Rio sinuoso, com margens assimétricas.
+ g.beginPath();g.moveTo(455,-8);g.bezierCurveTo(420,40,462,76,431,117);g.bezierCurveTo(410,152,446,191,415,224);g.lineTo(432,282);g.lineTo(480,282);g.lineTo(480,-8);g.closePath();g.fillStyle='#286f91';g.fill();g.strokeStyle='#709c61';g.lineWidth=10;g.stroke();g.strokeStyle='#1e5b7b';g.lineWidth=3;g.stroke();
  const phase=waterFrame%4;
  for(let y=8;y<265;y+=29){rect(phase%2?445:451,y,17,3,'#67c3cf');rect(453,y+9,9,2,'#a0e0d8')}
  [[439,40],[432,98],[427,161],[418,218]].forEach(([x,y])=>{rect(x,y,8,5,'#aaa99a');rect(x+2,y-2,5,3,'#d4d0b9')});
- // Caminhos estreitos e ramificados.
+ // Trilhas mais estreitas, com bastante gramado visível.
  g.lineCap='round';g.lineJoin='round';
- const road=(path,w)=>{g.beginPath();path(g);g.strokeStyle='#72573c';g.lineWidth=w+6;g.stroke();g.strokeStyle='#b99568';g.lineWidth=w;g.stroke();g.strokeStyle='#d0ad7b';g.lineWidth=2;g.setLineDash([3,10]);g.stroke();g.setLineDash([])};
- road(p=>{p.moveTo(239,87);p.bezierCurveTo(238,112,224,123,226,146);p.bezierCurveTo(230,174,266,177,281,197);p.bezierCurveTo(300,218,326,229,348,246)},13);
- road(p=>{p.moveTo(228,151);p.bezierCurveTo(187,154,163,166,139,185)},8);
- road(p=>{p.moveTo(229,148);p.bezierCurveTo(264,137,301,139,337,151)},7);
- // Castelo em sprite próprio, não mais em retângulos.
- sprite(4,0,170,3,142,117);
- // Casas, oficina, mercado, moinho e fonte.
- sprite(2,0,34,105,62,61);sprite(3,0,365,103,62,61);
- sprite(0,1,85,167,68,64);sprite(1,1,174,181,48,43);sprite(1,1,230,176,48,43);
- sprite(2,1,355,178,58,61);sprite(3,1,291,119,43,43);
- // Árvores em planos diferentes.
- sprite(0,0,0,30,43,52);sprite(1,0,54,17,39,49);sprite(0,0,93,37,38,48);sprite(1,0,389,25,42,53);
- sprite(0,0,15,206,43,54);sprite(1,0,329,211,42,52);sprite(0,0,276,213,38,47);sprite(1,0,420,176,38,48);
- // Pequenos cercados, posicionados fora das fachadas.
- sprite(0,3,12,179,55,29);sprite(0,3,361,224,56,28);
- // Moradores ampliados e distribuídos.
+ const road=(path,w)=>{g.beginPath();path(g);g.strokeStyle='#72573c';g.lineWidth=w+4;g.stroke();g.strokeStyle='#b99568';g.lineWidth=w;g.stroke();g.strokeStyle='#d0ad7b';g.lineWidth=1.5;g.setLineDash([2,12]);g.stroke();g.setLineDash([])};
+ road(p=>{p.moveTo(239,87);p.bezierCurveTo(238,112,224,123,226,146);p.bezierCurveTo(230,174,266,177,281,197);p.bezierCurveTo(300,218,326,229,348,246)},9);
+ road(p=>{p.moveTo(228,151);p.bezierCurveTo(187,154,163,166,139,185)},6);
+ road(p=>{p.moveTo(229,148);p.bezierCurveTo(264,137,301,139,337,151)},5);
+ // Edifícios com maior respiro entre fachadas.
+ sprite(4,0,165,-1,153,123);
+ sprite(2,0,30,101,67,66);sprite(3,0,365,100,67,66);
+ sprite(0,1,79,166,72,68);sprite(1,1,174,181,50,45);sprite(1,1,230,176,50,45);
+ sprite(2,1,354,177,62,65);sprite(3,1,291,117,46,46);
+ // Árvores em grupos irregulares, formando bordas de aldeia.
+ sprite(0,0,-2,28,46,57);sprite(1,0,48,13,43,54);sprite(0,0,91,35,43,53);
+ sprite(1,0,391,18,46,58);sprite(0,0,12,207,48,58);sprite(1,0,326,211,47,57);
+ sprite(0,0,276,213,42,52);sprite(1,0,424,171,42,54);
+ sprite(0,3,9,180,58,31);sprite(0,3,360,224,58,30);
+ // Moradores um pouco maiores, alternando aparência e posição.
  const shift=phase%2?2:0;
- [[132,130,0],[163,158,1],[211,146,0],[282,159,1],[322,183,0],[102,222,1],[251,219,0],[377,147,1],[194,104,0]].forEach(([x,y,type],i)=>sprite(type,2,x+(i%2?shift:0),y,22,28));
- sprite(2,2,69,222,29,27);sprite(3,2,398,220,34,29);
+ [[126,128,0],[158,157,1],[210,145,0],[282,157,1],[319,181,0],[101,218,1],[250,216,0],[376,144,1],[192,101,0]].forEach(([x,y,type],i)=>sprite(type,2,x+(i%2?shift:0),y,27,34));
+ sprite(2,2,67,220,32,29);sprite(3,2,397,218,38,32);
  [[157,117],[340,111],[303,218],[66,91],[342,202],[120,244],[286,92]].forEach(([x,y],i)=>{rect(x,y,3,7,'#765039');rect(x-2,y-3,7,5,i%2?'#e9a8bd':'#f5d878')});
  [[115,154],[148,154],[316,168],[337,171],[28,245],[352,247]].forEach(([x,y])=>{rect(x,y,5,3,'#d4d0b9');rect(x+5,y+2,3,2,'#8c8b7c')});
  rect(195,12,2,14,'#493b2e');rect(197,13,12,6,phase%2?'#d9ae42':'#bf5045');
