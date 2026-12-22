@@ -197,20 +197,29 @@ header,.account-bar,.wrap{max-width:1440px}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const terrainAtlas=new Image(),spriteAtlas=new Image(),tavernImage=new Image();
+const terrainAtlas=new Image(),spriteAtlas=new Image(),tavernImage=new Image(),kingdomSprites=new Image();
 terrainAtlas.src='assets/terrain-atlas.svg';
 spriteAtlas.src='assets/village-sprites.svg';
 tavernImage.src='assets/tavern.png';
-let terrainReady=false,spritesReady=false,tavernReady=false,waterFrame=0;
+kingdomSprites.src='assets/kingdom-sprites.png';
+let terrainReady=false,spritesReady=false,tavernReady=false,kingdomSpritesReady=false,waterFrame=0;
 terrainAtlas.onload=()=>{terrainReady=true;drawKingdom()};
 spriteAtlas.onload=()=>{spritesReady=true;drawKingdom()};
 tavernImage.onload=()=>{tavernReady=true;drawKingdom()};
+kingdomSprites.onload=()=>{kingdomSpritesReady=true;drawKingdom()};
 function drawKingdom(){
  const canvas=$('kingdomCanvas');if(!canvas)return;
  const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
  const W=480,H=270;
  const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
- const sprite=(col,row,x,y,w,h)=>{if(spritesReady)g.drawImage(spriteAtlas,col*128,row*128,128,128,x,y,w,h)};
+ const asset=(col,row,x,y,w,h)=>{if(kingdomSpritesReady)g.drawImage(kingdomSprites,col*80,row*80,80,80,x,y,w,h);else if(spritesReady)g.drawImage(spriteAtlas,col*128,row*128,128,128,x,y,w,h)};
+ const sprite=(col,row,x,y,w,h)=>{
+  let target=null;
+  if(row===4)target=[[0,3],[1,3],[2,3],[0,3]][col]||[0,3];
+  else if(row===2&&col>=2)target=[3,3];
+  else target=({'0,0':[0,2],'1,0':[1,2],'4,6':[0,0],'3,6':[1,0],'2,6':[2,0],'1,5':[3,0],'2,5':[0,1],'0,6':[1,1],'1,6':[2,1],'3,1':[2,2]})[col+','+row]||null;
+  if(target)asset(target[0],target[1],x,y,w,h);
+ };
  const tavern=(x,y,w,h)=>{if(tavernReady)g.drawImage(tavernImage,x,y,w,h)};
  const path=(commands)=>{g.beginPath();commands(g)};
  // Campo amplo, com variação de cor em manchas irregulares.
@@ -238,11 +247,7 @@ function drawKingdom(){
  road(p=>{p.moveTo(239,151);p.bezierCurveTo(266,178,286,205,302,236)},6);
  road(p=>{p.moveTo(230,83);p.bezierCurveTo(190,74,160,72,128,76)},6);
  // Ponte de madeira sobre o rio: travessia legível e ligada às trilhas.
- g.save();g.translate(337,145);g.rotate(-.42);
- rect(-34,-8,68,19,'#573e2c');rect(-31,-6,62,14,'#b17d4b');
- for(let x=-27;x<=27;x+=9){rect(x,-6,3,14,'#d5ad70');rect(x+4,-6,2,14,'#805638')}
- rect(-37,-11,7,25,'#67472f');rect(30,-11,7,25,'#67472f');
- g.restore();
+ asset(3,2,302,124,76,62);
  // Vegetação em grupos: moldura natural e profundidade ao redor do povoado.
  sprite(0,0,-8,8,57,65);sprite(1,0,39,0,51,59);sprite(0,0,86,18,48,59);
  sprite(1,0,410,4,55,66);sprite(0,0,432,65,46,56);
@@ -257,13 +262,15 @@ function drawKingdom(){
  sprite(2,6,143,166,76,79);        // oficina do ferreiro
  sprite(1,5,355,34,75,83);         // capela
  sprite(2,5,354,157,75,78);        // celeiro
+ asset(3,1,286,91,76,76);          // mercado medieval
  sprite(0,6,15,139,62,68);         // casa vermelha
  sprite(1,6,264,184,62,68);        // casa azul
  sprite(0,6,390,104,61,67);        // casa da margem
  // Praça e fonte no coração do povoado, mantida livre para os habitantes.
  sprite(3,1,211,126,53,53);
  // Pequenos canteiros, pedras e cercas dão escala ao terreno.
- sprite(0,3,13,194,58,31);sprite(0,3,376,226,58,29);
+ const fence=(x,y,w)=>{rect(x,y+5,w,3,'#704b31');rect(x,y+14,w,3,'#704b31');for(let k=0;k<w;k+=13){rect(x+k,y,4,22,'#9e7145');rect(x+k,y,4,4,'#d5ad70')}};
+ fence(13,194,58);fence(376,226,58);
  [[115,105],[151,116],[300,105],[329,194],[99,224],[345,75],[438,185]].forEach(([x,y],i)=>{
   rect(x,y,7,4,'#aaa99a');rect(x+2,y-2,4,2,'#d4d0b9');
  });
