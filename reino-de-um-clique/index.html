@@ -306,12 +306,11 @@ function drawKingdom(){
  citizens.forEach(([x,y],i)=>{
   const bob=(phase===0&&i%3===0)?-1:0;
   const px=x+(i%2&&phase%2?1:0),py=y+bob;
+  // Sombra no terreno ANTES do personagem: apenas uma penumbra curta ao redor das botas.
+  g.fillStyle='#263b29aa';g.beginPath();g.ellipse(px+14,py+36,8,2,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#405b3b88';g.beginPath();g.ellipse(px+14,py+35,5,1,0,0,Math.PI*2);g.fill();
+  // O sprite é a última camada: os pés cobrem a sombra e parecem tocar o chão.
   sprite(i%4,4,px,py,28,38);
-  // Sombra visível por cima do terreno, com contato sob os pés.
-  g.fillStyle='#203a2acc';g.beginPath();g.ellipse(px+14,py+35,10,3,0,0,Math.PI*2);g.fill();
-  g.fillStyle='#526d43';g.beginPath();g.ellipse(px+14,py+34,6,1.5,0,0,Math.PI*2);g.fill();
-  rect(px+8,py+33,4,3,'#493b30');rect(px+17,py+33,4,3,'#493b30');
-  rect(px+9,py+35,3,1,'#b18a58');rect(px+18,py+35,3,1,'#b18a58');
  });
  // Rebanhos próximos aos campos, afastados das construções.
  sprite(2,2,91,232,25,23);sprite(3,2,361,239,27,23);
