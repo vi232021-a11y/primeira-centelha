@@ -302,13 +302,20 @@ function drawKingdom(){
   else if(i%4===0){rect(x,y,3,2,'#f0d27b')}
  }
  // Moradores em escala uniforme, distribuídos pelos setores e pela praça.
- const citizens=[[123,133,0],[166,143,1],[205,170,2],[278,150,3],[324,155,0],[292,207,1],[215,220,3],[365,119,2],[148,194,0],[254,102,2]];
+ const citizens=[[125,133,0],[165,144,1],[204,170,2],[279,150,3],[326,155,0],[293,207,1],[214,220,3],[365,119,2],[147,194,0],[254,105,2]];
  citizens.forEach(([x,y],i)=>{
-  g.fillStyle='#263b29aa';g.beginPath();g.ellipse(x+12,y+31,9,2.5,0,0,Math.PI*2);g.fill();
-  sprite(i%4,4,x+(i%2&&phase%2?1:0),y,24,33);
+  const bob=(phase===0&&i%3===0)?-2:0;
+  g.fillStyle='#263b29bb';g.beginPath();g.ellipse(x+14,y+36,11,3,0,0,Math.PI*2);g.fill();
+  sprite(i%4,4,x+(i%2&&phase%2?1:0),y+bob,28,38);
  });
  // Rebanhos próximos aos campos, afastados das construções.
  sprite(2,2,91,232,25,23);sprite(3,2,361,239,27,23);
+ // Fumaça baixa da forja: animação discreta que dá vida ao bairro de ofícios.
+ for(let i=0;i<3;i++){
+  const drift=(phase+i*2)%7;
+  rect(290+drift,166-i*7,4,3,i===0?'#d9c6a0':'#aab39a');
+  rect(294+drift,163-i*7,3,2,'#d9c6a088');
+ }
  // Estandartes e reflexos animados, sem competir com a leitura do mapa.
  rect(225,12,2,14,'#493b2e');rect(227,13,11,6,phase%2?'#d9ae42':'#bf5045');
  rect(365,48,2,10,'#493b2e');rect(367,49,8,5,phase%2?'#bf5045':'#d9ae42');
