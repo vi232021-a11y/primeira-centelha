@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="192" viewBox="0 0 384 192" shape-rendering="crispEdges">
+<title>Atlas de construções medievais do Reino de um Clique</title>
+<defs>
+ <pattern id="roofTiles" width="12" height="8" patternUnits="userSpaceOnUse"><rect width="12" height="8" fill="#8f3e2e"/><path d="M0 0h5v3H0zm6 4h6v3H6z" fill="#c45b3d"/><path d="M5 0h1v4H5zM0 7h6v1H0z" fill="#5d3028"/></pattern>
+ <pattern id="blueTiles" width="12" height="8" patternUnits="userSpaceOnUse"><rect width="12" height="8" fill="#315579"/><path d="M0 0h5v3H0zm6 4h6v3H6z" fill="#5b8bb0"/><path d="M5 0h1v4H5z" fill="#243f5c"/></pattern>
+ <pattern id="stone" width="14" height="9" patternUnits="userSpaceOnUse"><rect width="14" height="9" fill="#9b8b70"/><path d="M0 0h7v1H0zm8 4h6v1H8zM5 5h1v4H5z" fill="#c4b18d"/><path d="M0 8h5v1H0z" fill="#6c6253"/></pattern>
+ <pattern id="timber" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#d4b17e"/><path d="M0 0h10v2H0zM0 8h10v2H0z" fill="#8b5836"/></pattern>
+ <g id="foundation"><path d="M12 73 48 58 84 73 48 90Z" fill="#25382b" opacity=".5"/><path d="M11 67 47 53 84 67 47 82Z" fill="#665947" stroke="#342f29" stroke-width="2"/><path d="m14 66 33-12 33 13-33 12Z" fill="#b5a184"/><path d="m18 67 29-10 28 11-28 10Z" fill="#d2c09b"/></g>
+ <g id="door"><path d="M0 18V4Q0 0 4 0H15Q19 0 19 4V18Z" fill="#4a3024" stroke="#30251f" stroke-width="2"/><path d="M3 18V5H16V18Z" fill="#845536"/><path d="M8 5v13M3 11h13" stroke="#c18b50" stroke-width="2"/><circle cx="14" cy="12" r="1.5" fill="#f0cb65"/></g>
+ <g id="window"><path d="M0 0h13v16H0z" fill="#392d25" stroke="#4a3024" stroke-width="2"/><path d="M2 2h9v12H2z" fill="#8ac0c2"/><path d="M6 2v12M2 8h9" stroke="#e4d0a4" stroke-width="2"/><path d="M1 0h11v2H1z" fill="#d5b27e"/></g>
+ <g id="chimney"><path d="M0 9h13v20H0z" fill="#8e4c38" stroke="#3c3028" stroke-width="2"/><path d="M-2 8h17v5H-2z" fill="#c37a4e" stroke="#3c3028" stroke-width="2"/><path d="M3 15h3v3H3zM8 22h3v3H8z" fill="#d5a06d"/></g>
+</defs>
+<!-- CASTELO: pedra clara, telhados de ardósia e torreões -->
+<g transform="translate(0 0)">
+ <path d="M7 76 48 58 89 76 48 94Z" fill="#26382b" opacity=".55"/>
+ <path d="M13 45h70v31H13z" fill="url(#stone)" stroke="#39332c" stroke-width="3"/><path d="M48 35h29v41H48z" fill="#b9a98b" stroke="#39332c" stroke-width="3"/><path d="M51 38h23v37H51z" fill="url(#stone)"/>
+ <path d="M7 43h18v33H7zM72 43h18v33H72z" fill="#c5b28e" stroke="#39332c" stroke-width="3"/>
+ <path d="M4 42h24v-6H4zM69 42h24v-6H69z" fill="#6e7780" stroke="#302d2a" stroke-width="2"/>
+ <path d="M3 36 16 18 29 36ZM68 36 81 18 94 36Z" fill="#40566c" stroke="#292c31" stroke-width="3"/>
+ <path d="M44 35h35V20H44z" fill="#c8b893" stroke="#39332c" stroke-width="3"/><path d="M41 21h41l-20-18Z" fill="#8d3c30" stroke="#302923" stroke-width="3"/>
+ <path d="M58 53h12v23H58z" fill="#51392b" stroke="#302923" stroke-width="2"/><path d="M61 55h6v21h-6z" fill="#9b6940"/>
+ <use href="#window" x="17" y="51" width="11" height="14"/><use href="#window" x="32" y="53" width="10" height="13"/><use href="#window" x="76" y="51" width="10" height="13"/>
+ <path d="M60 2V-2" stroke="#45342a" stroke-width="2"/><path d="M61 0h15v5H61z" fill="#b54438"/>
+ <path d="M13 76h70v4H13z" fill="#796b57"/>
+</g>
+<!-- CAPELA: pedra, vitral e torre pontiaguda -->
+<g transform="translate(96 0)">
+ <path d="M10 76 48 59 86 76 48 94Z" fill="#26382b" opacity=".5"/>
+ <path d="M15 47h65v30H15z" fill="url(#stone)" stroke="#39332c" stroke-width="3"/>
+ <path d="M11 46 48 19 86 46Z" fill="url(#blueTiles)" stroke="#302c29" stroke-width="3"/>
+ <path d="M40 29h18V8H40z" fill="#c7b894" stroke="#39332c" stroke-width="3"/><path d="M36 9 49 0 62 9Z" fill="#3d5269" stroke="#302c29" stroke-width="2"/>
+ <path d="M47 0v-5h2v5" stroke="#49382c" stroke-width="2"/><path d="M49 -4h13v4H49z" fill="#c64c3e"/>
+ <path d="M43 51h12v26H43z" fill="#49352a" stroke="#302923" stroke-width="2"/><path d="M46 54h6v22h-6z" fill="#8d6342"/>
+ <path d="M22 52h12v14H22z" fill="#3e3028" stroke="#4b3b2e" stroke-width="2"/><path d="M24 54h8v10h-8z" fill="#78b4c0"/><path d="M28 54v10M24 59h8" stroke="#e5d3aa" stroke-width="2"/>
+ <path d="M66 52h10v14H66z" fill="#3e3028" stroke="#4b3b2e" stroke-width="2"/><path d="M68 54h6v10h-6z" fill="#78b4c0"/>
+ <path d="M14 77h67v4H14z" fill="#6f6555"/>
+</g>
+<!-- MOINHO: corpo de madeira, pás com vigas e telhado de telhas -->
+<g transform="translate(192 0)">
+ <path d="M12 76 48 60 84 76 48 94Z" fill="#26382b" opacity=".5"/>
+ <path d="M26 37h43l-5 42H31z" fill="#9b6a43" stroke="#342a22" stroke-width="3"/><path d="M33 41h29l-4 34H36z" fill="url(#timber)"/>
+ <path d="M21 39 48 19 75 39Z" fill="url(#roofTiles)" stroke="#342a22" stroke-width="3"/><use href="#chimney" x="57" y="14" width="10" height="19"/>
+ <path d="M42 54h13v25H42z" fill="#4b3024" stroke="#30231e" stroke-width="2"/><path d="M45 57h7v22h-7z" fill="#98603b"/>
+ <path d="M16 39 48 8 80 39" fill="none" stroke="#4c3022" stroke-width="5"/><path d="M48 8v31M16 39h64" stroke="#d5b27e" stroke-width="4"/>
+ <path d="M48 8 16 39M48 8 80 39M48 8 48 62" stroke="#e1c18c" stroke-width="3"/>
+ <path d="M48 3v10M43 8h10" stroke="#49342a" stroke-width="4"/><circle cx="48" cy="39" r="5" fill="#bd945e" stroke="#49342a" stroke-width="2"/>
+ <path d="M30 46h7v8h-7zM57 46h7v8h-7z" fill="#b5d4c7" stroke="#4a3023" stroke-width="2"/>
+</g>
+<!-- MERCADO: banca coberta, toldo e mercadorias -->
+<g transform="translate(288 0)">
+ <path d="M9 76 48 61 87 76 48 94Z" fill="#26382b" opacity=".5"/>
+ <path d="M15 38h66v39H15z" fill="#805234" stroke="#342820" stroke-width="3"/><path d="M19 43h58v30H19z" fill="#b47a43"/>
+ <path d="M10 39 48 12 87 39Z" fill="#9d432f" stroke="#332722" stroke-width="3"/>
+ <path d="M12 38h74v10H12z" fill="#f0d7a5" stroke="#342820" stroke-width="2"/><path d="M12 38h12v10H12zm24 0h12v10H36zm24 0h12v10H60zm24 0h2v10h-2z" fill="#b84b39"/>
+ <path d="M18 49h7v28h-7zm54 0h7v28h-7z" fill="#65412b"/>
+ <path d="M27 56h12v9H27zM43 54h12v11H43zM59 56h10v9H59z" fill="#e3bb5d" stroke="#68442b" stroke-width="2"/>
+ <path d="M29 58h8v5h-8zM45 56h8v7h-8zM61 58h6v5h-6z" fill="#8ca45a"/>
+ <path d="M16 75h66v5H16z" fill="#6a452d"/>
+</g>
+<!-- CASA DE MADEIRA -->
+<g transform="translate(0 96)">
+ <use href="#foundation"/>
+ <path d="M15 37h64v38H15z" fill="url(#timber)" stroke="#392c23" stroke-width="3"/><path d="M15 37h64v7H15z" fill="#8a5636"/><path d="M15 69h64v6H15z" fill="#795035"/>
+ <path d="M9 39 47 11 87 39 47 56Z" fill="url(#roofTiles)" stroke="#332821" stroke-width="3"/>
+ <path d="M47 11v45" stroke="#63372a" stroke-width="4"/><path d="M10 39 47 56 47 62 10 44Z" fill="#a94c34"/><path d="M47 56 87 39v7L47 63Z" fill="#6f3028"/>
+ <use href="#door" x="40" y="54" width="15" height="21"/><use href="#window" x="19" y="48" width="11" height="14"/><use href="#window" x="64" y="47" width="11" height="14"/>
+ <path d="M18 37h59M18 44h59M18 70h59" stroke="#e0bb83" stroke-width="2"/>
+ <path d="M25 30h5v8h-5zm40-1h5v8h-5z" fill="#d4b17e"/>
+ <path d="M78 15h8v18h-8z" fill="#8d4d38" stroke="#382a23" stroke-width="2"/><path d="M76 14h12v4H76z" fill="#c17b52"/>
+</g>
+<!-- CASA DE TELHADO AZUL -->
+<g transform="translate(96 96)">
+ <use href="#foundation"/>
+ <path d="M15 38h64v37H15z" fill="#b7a17e" stroke="#392c23" stroke-width="3"/><path d="M19 42h56v30H19z" fill="#d6c29d"/>
+ <path d="M9 40 47 11 87 40 47 57Z" fill="url(#blueTiles)" stroke="#2c3034" stroke-width="3"/>
+ <path d="M47 11v46" stroke="#243f5c" stroke-width="4"/><path d="M9 40 47 57v6L9 46Z" fill="#355a7a"/><path d="M47 57 87 40v6L47 63Z" fill="#233d58"/>
+ <use href="#door" x="40" y="54" width="15" height="21"/><use href="#window" x="19" y="49" width="11" height="14"/><use href="#window" x="64" y="48" width="11" height="14"/>
+ <path d="M16 38h63M16 71h63" stroke="#7c6145" stroke-width="3"/>
+ <path d="M78 18h8v15h-8z" fill="#8d4d38" stroke="#382a23" stroke-width="2"/>
+</g>
+<!-- FERRARIA: pedra, chaminé e fornalha acesa -->
+<g transform="translate(192 96)">
+ <use href="#foundation"/>
+ <path d="M13 38h68v38H13z" fill="url(#stone)" stroke="#342c26" stroke-width="3"/><path d="M18 43h58v29H18z" fill="#79573c"/>
+ <path d="M8 39 47 12 88 39 47 56Z" fill="url(#roofTiles)" stroke="#302821" stroke-width="3"/>
+ <path d="M47 12v44" stroke="#4a2c24" stroke-width="4"/><path d="M10 40 47 56 47 62 10 46Z" fill="#a44934"/>
+ <use href="#chimney" x="61" y="3" width="15" height="31"/>
+ <path d="M24 55h18v21H24z" fill="#342a24" stroke="#c18b4c" stroke-width="3"/><path d="M28 60h10v11H28z" fill="#e58c38"/><path d="M31 62h5v7h-5z" fill="#ffd56a"/>
+ <path d="M53 52h16v13H53z" fill="#3d2b22" stroke="#c18b4c" stroke-width="2"/><path d="M56 55h10v7H56z" fill="#a8b4b5"/>
+ <path d="M16 75h65v4H16z" fill="#66523e"/>
+</g>
+<!-- CELEIRO: madeira robusta, telhado alto e portas duplas -->
+<g transform="translate(288 96)">
+ <use href="#foundation"/>
+ <path d="M12 39h72v37H12z" fill="#9b613a" stroke="#392a22" stroke-width="3"/><path d="M18 43h60v29H18z" fill="#b97943"/>
+ <path d="M7 41 47 8 89 41 47 59Z" fill="url(#roofTiles)" stroke="#332720" stroke-width="3"/>
+ <path d="M47 8v51" stroke="#5b3227" stroke-width="5"/><path d="M8 41 47 59v6L8 47Z" fill="#a64a32"/>
+ <path d="M35 51h25v25H35z" fill="#4a2d21" stroke="#34251e" stroke-width="2"/><path d="M37 53h10v21H37zm12 0h9v21h-9z" fill="#9a633b"/><path d="M47 53v21" stroke="#d1a06a" stroke-width="2"/>
+ <path d="M20 46h7v25h-7zm47 0h7v25h-7z" fill="#5b3827"/>
+ <path d="M18 75h61v4H18z" fill="#68452f"/>
+</g>
+</svg>
