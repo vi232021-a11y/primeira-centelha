@@ -201,7 +201,7 @@ const terrainAtlas=new Image(),spriteAtlas=new Image(),tavernImage=new Image(),k
 terrainAtlas.src='assets/terrain-atlas.svg';
 spriteAtlas.src='assets/village-sprites.svg';
 tavernImage.src='assets/tavern.png';
-kingdomSprites.src='assets/kingdom-sprites.png';citizenAtlas.src='assets/citizens-atlas.svg';buildingAtlas.src='assets/buildings-atlas.svg';
+kingdomSprites.src='assets/kingdom-sprites.png';citizenAtlas.src='assets/kingdom-citizens-refined.png';buildingAtlas.src='assets/buildings-atlas.svg';
 let terrainReady=false,spritesReady=false,tavernReady=false,kingdomSpritesReady=false,citizenAtlasReady=false,buildingAtlasReady=false,waterFrame=0;
 terrainAtlas.onload=()=>{terrainReady=true;drawKingdom()};
 spriteAtlas.onload=()=>{spritesReady=true;drawKingdom()};
@@ -303,7 +303,7 @@ function drawKingdom(){
    const w=24,h=36,footX=x+w/2,footY=y+h-1;
    g.fillStyle='#263b29b8';g.beginPath();
    g.ellipse(footX,footY,5.8,1.5,0,0,Math.PI*2);g.fill();
-   if(citizenAtlasReady)g.drawImage(citizenAtlas,(kind%4)*32,Math.floor(kind/4)*48,32,48,x,y,w,h);
+   if(citizenAtlasReady)g.drawImage(citizenAtlas,(kind%4)*32,Math.floor(kind/4)*32,24,32,x,y,w,h);
    else sprite(kind%4,4,x,y,w,h);
   }});
  });
