@@ -302,18 +302,23 @@ function drawKingdom(){
   if(i%3===0){rect(x,y,2,4,'#a0c875');rect(x+3,y-2,2,3,'#477a43')}
   else if(i%4===0){rect(x,y,3,2,'#f0d27b')}
  }
- // Moradores em escala uniforme, distribuídos pelos setores e pela praça.
+ // Habitantes posicionados em trilhas livres, sem sobreposição na praça.
+ // A origem do sprite fica no topo; a sombra é ancorada na linha dos pés.
  const citizens=[
-  [123,133,0],[166,143,1],[205,170,2],[278,150,3],[324,155,4],
-  [292,207,5],[215,220,6],[365,119,7],[148,194,0],[254,102,3]
+  [116,137,0],[164,151,1],[190,181,2],[278,157,3],[326,158,4],
+  [298,207,5],[205,220,6],[372,123,7],[139,191,0],[250,103,3]
  ];
- citizens.forEach(([x,y,kind],i)=>{
-  const bob=(phase===0&&i%4===0)?-1:0;
-  const px=x+(i%2&&phase%2?1:0),py=y+bob;
-  // Sombra pequena e difusa no solo; os pés ficam à frente dela.
-  g.fillStyle='#263b29a8';g.beginPath();g.ellipse(px+8,py+26,6,1.5,0,0,Math.PI*2);g.fill();
-  if(citizenAtlasReady)g.drawImage(citizenAtlas,(kind%4)*32,Math.floor(kind/4)*48,32,48,px,py,16,27);
-  else sprite(i%4,4,px,py,16,27);
+ citizens.forEach(([x,y,kind])=>{
+  const w=20,h=30;
+  const footX=x+w/2,footY=y+h-1;
+  // Sombra curta, diretamente sob os pés, sem formato de plataforma.
+  g.fillStyle='#263b29b8';g.beginPath();
+  g.ellipse(footX,footY,5.2,1.35,0,0,Math.PI*2);g.fill();
+  if(citizenAtlasReady){
+   g.drawImage(citizenAtlas,(kind%4)*32,Math.floor(kind/4)*48,32,48,x,y,w,h);
+  }else{
+   sprite(kind%4,4,x,y,w,h);
+  }
  });
  // Rebanhos próximos aos campos, afastados das construções.
  sprite(2,2,91,232,25,23);sprite(3,2,361,239,27,23);
