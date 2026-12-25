@@ -228,19 +228,38 @@ function drawKingdom(){
  for(let i=0;i<720;i++){const x=rnd()*W,y=rnd()*H,r=1+rnd()*2.2;rect(x,y,r,r,rnd()>.5?'#669653':rnd()>.5?'#477b43':'#79a65b')}
  for(let i=0;i<105;i++){const x=rnd()*W,y=rnd()*H;rect(x,y,2+rnd()*3,2+rnd()*2,rnd()>.5?'#8bb86b':'#3f7140')}
  for(let i=0;i<32;i++){const x=rnd()*W,y=rnd()*H;rect(x,y,2,3,rnd()>.5?'#f2d77a':'#e9a8bd')}
- // Rio atravessa a paisagem em curva, deixando de ficar preso à borda.
+ // Pequenos tufos e manchas orgânicas quebram a repetição do gramado.
+ for(let i=0;i<115;i++){
+  const x=rnd()*W,y=rnd()*H;
+  if(x>285&&y<225)continue;
+  const c=rnd()>.5?'#477a43':'#79a95a';
+  rect(x,y,2,5,c);rect(x+2,y-2,2,4,c);rect(x+4,y+1,2,4,'#a0c875');
+ }
+ for(let i=0;i<42;i++){
+  const x=rnd()*W,y=rnd()*H;
+  if(x>285&&y<225)continue;
+  rect(x,y,5,2,'#d1d98a');rect(x+2,y-2,2,2,'#f0d27b');
+ }
+ // Rio sinuoso com margens em camadas, leito profundo e espuma irregular.
  const river=p=>{p.moveTo(365,-18);p.bezierCurveTo(333,35,385,68,349,112);p.bezierCurveTo(321,145,344,181,309,218);p.bezierCurveTo(294,236,292,255,281,286)};
- path(river);g.strokeStyle='#709c61';g.lineWidth=68;g.lineCap='round';g.stroke();
- path(river);g.strokeStyle='#1e5b7b';g.lineWidth=56;g.stroke();
+ path(river);g.strokeStyle='#426f48';g.lineWidth=76;g.lineCap='round';g.stroke();
+ path(river);g.strokeStyle='#9ab66a';g.lineWidth=67;g.stroke();
+ path(river);g.strokeStyle='#1c526f';g.lineWidth=56;g.stroke();
  path(river);g.strokeStyle='#286f91';g.lineWidth=49;g.stroke();
- const phase=waterFrame%4;
- for(let i=0;i<8;i++){
-  const y=8+i*31,x=352-Math.round(i*7.7)+(phase%2?5:0);
-  rect(x,y,18,3,'#67c3cf');rect(x+10,y+8,10,2,'#a0e0d8');
+ const phase=waterFrame%6;
+ for(let i=0;i<13;i++){
+  const y=5+i*21,x=352-Math.round(i*5.9)+(phase%3)*3;
+  rect(x,y,13,2,'#67c3cf');rect(x+7,y+6,8,2,'#a0e0d8');
+  if(i%3===0)rect(x-9,y+13,5,2,'#b4e2d9');
+ }
+ // Espuma pontual nas curvas para separar água e margem sem criar uma borda rígida.
+ for(let i=0;i<10;i++){
+  const x=354-i*6,y=34+i*22+(i%2?5:0);
+  rect(x-30,y,5,2,'#c0e5d4');rect(x-34,y+3,3,2,'#e0e8c5');
  }
  // Caminhos de terra conectam o castelo, a praça, a taverna e as margens.
  g.lineCap='round';g.lineJoin='round';
- const road=(draw,w)=>{path(draw);g.strokeStyle='#654a35';g.lineWidth=w+5;g.stroke();path(draw);g.strokeStyle='#b99568';g.lineWidth=w;g.stroke();path(draw);g.strokeStyle='#d0ad7b';g.lineWidth=1.5;g.setLineDash([2,11]);g.stroke();g.setLineDash([])};
+ const road=(draw,w)=>{path(draw);g.strokeStyle='#526f43';g.lineWidth=w+9;g.stroke();path(draw);g.strokeStyle='#76583d';g.lineWidth=w+4;g.stroke();path(draw);g.strokeStyle='#b99568';g.lineWidth=w;g.stroke();path(draw);g.strokeStyle='#d8bd8c';g.lineWidth=1;g.setLineDash([1,13]);g.stroke();g.setLineDash([])};
  road(p=>{p.moveTo(230,83);p.bezierCurveTo(228,111,232,127,238,151);p.bezierCurveTo(246,180,220,202,194,226)},10);
  road(p=>{p.moveTo(238,151);p.bezierCurveTo(195,144,158,147,123,158);p.bezierCurveTo(101,165,88,174,72,190)},8);
  road(p=>{p.moveTo(239,151);p.bezierCurveTo(275,140,303,127,333,116)},7);
