@@ -276,22 +276,38 @@ function drawKingdom(){
  sprite(1,0,14,204,43,54);sprite(0,0,29,222,45,52);
  sprite(1,0,325,4,43,53);sprite(0,0,367,7,43,52);
  sprite(0,0,348,214,46,54);sprite(1,0,286,220,42,49);
- // Núcleo cívico ao fundo: castelo isolado, com silhueta e respiro.
- building(0,0,174,2,116,108);
- // Edifícios de serviço distribuídos em setores, sem sobreposição.
- building(2,0,28,34,66,73);                 // moinho
- building(1,0,346,32,62,72);                // capela
- tavern(18,119,104,79);                   // taverna
- building(3,0,307,119,70,69);                // mercado
- building(2,1,251,177,67,67);               // ferraria
- building(3,1,342,178,65,66);               // celeiro
- building(0,1,113,158,58,61);               // casa da praça
- building(1,1,190,195,56,60);               // casa azul
+ // Os elementos habitados serão desenhados em ordem de profundidade (linha dos pés).
+ // Isso permite que moradores passem atrás de fachadas e à frente de objetos mais distantes.
  // Horta cercada junto ao campo e pequenos detalhes de vida rural.
  const fence=(x,y,w)=>{rect(x,y+5,w,3,'#704b31');rect(x,y+14,w,3,'#704b31');for(let k=0;k<w;k+=13){rect(x+k,y,4,22,'#9e7145');rect(x+k,y,4,4,'#d5ad70')}};
  fence(77,212,103);fence(337,237,53);
- // Praça central e fonte: o espaço mais livre do povoado.
- sprite(3,1,211,125,56,56);
+ // Fonte e habitantes entram na mesma fila de profundidade dos edifícios.
+ const sceneObjects=[
+  {y:110,draw:()=>building(0,0,174,2,116,108)},       // castelo ao fundo
+  {y:107,draw:()=>building(2,0,28,34,66,73)},         // moinho
+  {y:104,draw:()=>building(1,0,346,32,62,72)},        // capela
+  {y:198,draw:()=>tavern(18,119,104,79)},             // taverna
+  {y:188,draw:()=>building(3,0,307,119,70,69)},       // mercado
+  {y:244,draw:()=>building(2,1,251,177,67,67)},       // ferraria
+  {y:244,draw:()=>building(3,1,342,178,65,66)},       // celeiro
+  {y:219,draw:()=>building(0,1,113,158,58,61)},       // casa
+  {y:255,draw:()=>building(1,1,190,195,56,60)},       // casa azul
+  {y:181,draw:()=>sprite(3,1,211,125,56,56)}          // fonte
+ ];
+ const citizens=[
+  [116,137,0],[164,151,1],[190,181,2],[278,157,3],[326,158,4],
+  [298,207,5],[205,220,6],[372,123,7],[139,191,0],[250,103,3]
+ ];
+ citizens.forEach(([x,y,kind])=>{
+  sceneObjects.push({y:y+35,draw:()=>{
+   const w=24,h=36,footX=x+w/2,footY=y+h-1;
+   g.fillStyle='#263b29b8';g.beginPath();
+   g.ellipse(footX,footY,5.8,1.5,0,0,Math.PI*2);g.fill();
+   if(citizenAtlasReady)g.drawImage(citizenAtlas,(kind%4)*32,Math.floor(kind/4)*48,32,48,x,y,w,h);
+   else sprite(kind%4,4,x,y,w,h);
+  }});
+ });
+ sceneObjects.sort((a,b)=>a.y-b.y).forEach(item=>item.draw());
  // Pedras e tufos nas margens dos caminhos.
  [[133,111],[163,124],[290,102],[324,103],[321,205],[254,222],[104,204],[372,91],[395,211]].forEach(([x,y],i)=>{
   rect(x,y,6,3,'#aaa99a');rect(x+2,y-2,3,2,'#d4d0b9');
@@ -302,24 +318,7 @@ function drawKingdom(){
   if(i%3===0){rect(x,y,2,4,'#a0c875');rect(x+3,y-2,2,3,'#477a43')}
   else if(i%4===0){rect(x,y,3,2,'#f0d27b')}
  }
- // Habitantes posicionados em trilhas livres, sem sobreposição na praça.
- // A origem do sprite fica no topo; a sombra é ancorada na linha dos pés.
- const citizens=[
-  [116,137,0],[164,151,1],[190,181,2],[278,157,3],[326,158,4],
-  [298,207,5],[205,220,6],[372,123,7],[139,191,0],[250,103,3]
- ];
- citizens.forEach(([x,y,kind])=>{
-  const w=20,h=30;
-  const footX=x+w/2,footY=y+h-1;
-  // Sombra curta, diretamente sob os pés, sem formato de plataforma.
-  g.fillStyle='#263b29b8';g.beginPath();
-  g.ellipse(footX,footY,5.2,1.35,0,0,Math.PI*2);g.fill();
-  if(citizenAtlasReady){
-   g.drawImage(citizenAtlas,(kind%4)*32,Math.floor(kind/4)*48,32,48,x,y,w,h);
-  }else{
-   sprite(kind%4,4,x,y,w,h);
-  }
- });
+ // Personagens já foram compostos com os edifícios pela linha de profundidade.
  // Rebanhos próximos aos campos, afastados das construções.
  sprite(2,2,91,232,25,23);sprite(3,2,361,239,27,23);
  // Fumaça baixa da forja: animação discreta que dá vida ao bairro de ofícios.
