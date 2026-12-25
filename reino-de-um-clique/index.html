@@ -197,16 +197,16 @@ header,.account-bar,.wrap{max-width:1440px}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const terrainAtlas=new Image(),spriteAtlas=new Image(),tavernImage=new Image(),kingdomSprites=new Image(),citizenAtlas=new Image();
+const terrainAtlas=new Image(),spriteAtlas=new Image(),tavernImage=new Image(),kingdomSprites=new Image(),citizenAtlas=new Image(),buildingAtlas=new Image();
 terrainAtlas.src='assets/terrain-atlas.svg';
 spriteAtlas.src='assets/village-sprites.svg';
 tavernImage.src='assets/tavern.png';
-kingdomSprites.src='assets/kingdom-sprites.png';citizenAtlas.src='assets/citizens-atlas.svg';
-let terrainReady=false,spritesReady=false,tavernReady=false,kingdomSpritesReady=false,citizenAtlasReady=false,waterFrame=0;
+kingdomSprites.src='assets/kingdom-sprites.png';citizenAtlas.src='assets/citizens-atlas.svg';buildingAtlas.src='assets/buildings-atlas.svg';
+let terrainReady=false,spritesReady=false,tavernReady=false,kingdomSpritesReady=false,citizenAtlasReady=false,buildingAtlasReady=false,waterFrame=0;
 terrainAtlas.onload=()=>{terrainReady=true;drawKingdom()};
 spriteAtlas.onload=()=>{spritesReady=true;drawKingdom()};
 tavernImage.onload=()=>{tavernReady=true;drawKingdom()};
-kingdomSprites.onload=()=>{kingdomSpritesReady=true;drawKingdom()};citizenAtlas.onload=()=>{citizenAtlasReady=true;drawKingdom()};
+kingdomSprites.onload=()=>{kingdomSpritesReady=true;drawKingdom()};citizenAtlas.onload=()=>{citizenAtlasReady=true;drawKingdom()};buildingAtlas.onload=()=>{buildingAtlasReady=true;drawKingdom()};
 function drawKingdom(){
  const canvas=$('kingdomCanvas');if(!canvas)return;
  const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
@@ -221,6 +221,7 @@ function drawKingdom(){
   if(target)asset(target[0],target[1],x,y,w,h);
  };
  const tavern=(x,y,w,h)=>{if(tavernReady)g.drawImage(tavernImage,x,y,w,h)};
+ const building=(col,row,x,y,w,h)=>{if(buildingAtlasReady)g.drawImage(buildingAtlas,col*96,row*96,96,96,x,y,w,h);};
  const path=fn=>{g.beginPath();fn(g)};
  const phase=waterFrame%6;
  // Terreno contínuo: manchas de vegetação distribuídas, sem textura quadriculada.
@@ -276,16 +277,16 @@ function drawKingdom(){
  sprite(1,0,325,4,43,53);sprite(0,0,367,7,43,52);
  sprite(0,0,348,214,46,54);sprite(1,0,286,220,42,49);
  // Núcleo cívico ao fundo: castelo isolado, com silhueta e respiro.
- sprite(4,6,174,2,116,108);
+ building(0,0,174,2,116,108);
  // Edifícios de serviço distribuídos em setores, sem sobreposição.
- sprite(3,6,28,34,66,73);                 // moinho
- sprite(1,5,346,32,62,72);                // capela
+ building(2,0,28,34,66,73);                 // moinho
+ building(1,0,346,32,62,72);                // capela
  tavern(18,119,104,79);                   // taverna
- asset(3,1,307,119,70,69);                // mercado
- sprite(2,6,251,177,67,67);               // ferraria
- sprite(2,5,342,178,65,66);               // celeiro
- sprite(0,6,113,158,58,61);               // casa da praça
- sprite(1,6,190,195,56,60);               // casa azul
+ building(3,0,307,119,70,69);                // mercado
+ building(2,1,251,177,67,67);               // ferraria
+ building(3,1,342,178,65,66);               // celeiro
+ building(0,1,113,158,58,61);               // casa da praça
+ building(1,1,190,195,56,60);               // casa azul
  // Horta cercada junto ao campo e pequenos detalhes de vida rural.
  const fence=(x,y,w)=>{rect(x,y+5,w,3,'#704b31');rect(x,y+14,w,3,'#704b31');for(let k=0;k<w;k+=13){rect(x+k,y,4,22,'#9e7145');rect(x+k,y,4,4,'#d5ad70')}};
  fence(77,212,103);fence(337,237,53);
