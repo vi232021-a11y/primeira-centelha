@@ -310,7 +310,7 @@ function drawKingdom(){
   const bob=(phase===0&&i%4===0)?-1:0;
   const px=x+(i%2&&phase%2?1:0),py=y+bob;
   // Sombra pequena e difusa no solo; os pés ficam à frente dela.
-  g.fillStyle='#263b29a8';g.beginPath();g.ellipse(px+8,py+27,6,1.7,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#263b29a8';g.beginPath();g.ellipse(px+8,py+26,6,1.5,0,0,Math.PI*2);g.fill();
   if(citizenAtlasReady)g.drawImage(citizenAtlas,(kind%4)*32,Math.floor(kind/4)*48,32,48,px,py,16,27);
   else sprite(i%4,4,px,py,16,27);
  });
