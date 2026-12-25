@@ -244,6 +244,16 @@ function drawKingdom(){
   rect(87,y,82,2,'#674a35');
   for(let x=91;x<168;x+=13)rect(x,y+2,4,5,'#d2a64c');
  }
+ // Clareiras orgânicas: pequenas variações de cor quebram a aparência de um tapete uniforme.
+ const clearings=[
+  [18,78,88,35],[112,32,75,28],[186,16,104,25],[286,84,72,27],
+  [18,176,82,28],[118,207,72,20],[190,238,116,24],[300,204,74,25]
+ ];
+ clearings.forEach(([x,y,w,h],i)=>{
+  g.fillStyle=i%2?'#5d914d55':'#78a65a38';
+  g.beginPath();g.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);g.fill();
+  g.strokeStyle='#477b4338';g.lineWidth=2;g.stroke();
+ });
  // Rio na borda oriental, deixando a vila livre para edifícios e circulação.
  const river=p=>{p.moveTo(444,-18);p.bezierCurveTo(415,35,463,76,432,119);p.bezierCurveTo(407,155,449,188,421,224);p.bezierCurveTo(410,243,414,260,397,286)};
  path(river);g.strokeStyle='#426f48';g.lineWidth=67;g.lineCap='round';g.stroke();
@@ -255,6 +265,14 @@ function drawKingdom(){
   rect(x-18,y,12,2,'#67c3cf');rect(x-6,y+6,8,2,'#a0e0d8');
   if(i%3===0)rect(x-26,y+13,5,2,'#b4e2d9');
  }
+ // Margens com pedras, juncos e pequenas manchas de areia: o rio passa a pertencer ao terreno.
+ [[421,24],[429,52],[423,83],[411,116],[420,151],[414,187],[400,224],[396,250]].forEach(([x,y],i)=>{
+  rect(x,y,5+(i%2)*2,3,'#b7a77a');rect(x+1,y-2,3,2,'#d8c99a');
+  if(i%2===0){rect(x+8,y-5,2,8,'#477a43');rect(x+11,y-7,2,6,'#8cae58')}
+ });
+ [[454,42],[451,98],[444,170],[430,236]].forEach(([x,y])=>{
+  rect(x,y,2,5,'#9fc36c');rect(x+3,y-2,2,6,'#6e9d50');
+ });
  // Estradas em ramificações suaves, convergindo para uma praça central.
  g.lineCap='round';g.lineJoin='round';
  const road=(draw,w)=>{
@@ -282,16 +300,30 @@ function drawKingdom(){
  const fence=(x,y,w)=>{rect(x,y+5,w,3,'#704b31');rect(x,y+14,w,3,'#704b31');for(let k=0;k<w;k+=13){rect(x+k,y,4,22,'#9e7145');rect(x+k,y,4,4,'#d5ad70')}};
  fence(77,212,103);fence(337,237,53);
  // Fonte e habitantes entram na mesma fila de profundidade dos edifícios.
+ const groundShadow=(cx,cy,rx,ry)=>{
+  g.fillStyle='#263b29a0';g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#b39a6a';g.fillRect(cx-rx+4,cy-1,rx*2-8,2);
+ };
  const sceneObjects=[
+  {y:109,draw:()=>groundShadow(232,108,63,9)},
   {y:110,draw:()=>building(0,0,174,2,116,108)},       // castelo ao fundo
+  {y:106,draw:()=>groundShadow(61,105,38,7)},
   {y:107,draw:()=>building(2,0,28,34,66,73)},         // moinho
+  {y:103,draw:()=>groundShadow(377,102,37,7)},
   {y:104,draw:()=>building(1,0,346,32,62,72)},        // capela
+  {y:197,draw:()=>groundShadow(70,196,56,9)},
   {y:198,draw:()=>tavern(18,119,104,79)},             // taverna
+  {y:187,draw:()=>groundShadow(342,187,39,7)},
   {y:188,draw:()=>building(3,0,307,119,70,69)},       // mercado
+  {y:243,draw:()=>groundShadow(284,243,40,8)},
   {y:244,draw:()=>building(2,1,251,177,67,67)},       // ferraria
+  {y:243,draw:()=>groundShadow(375,243,39,8)},
   {y:244,draw:()=>building(3,1,342,178,65,66)},       // celeiro
+  {y:218,draw:()=>groundShadow(142,218,34,7)},
   {y:219,draw:()=>building(0,1,113,158,58,61)},       // casa
+  {y:254,draw:()=>groundShadow(218,254,34,7)},
   {y:255,draw:()=>building(1,1,190,195,56,60)},       // casa azul
+  {y:180,draw:()=>groundShadow(239,180,31,5)},
   {y:181,draw:()=>sprite(3,1,211,125,56,56)}          // fonte
  ];
  const citizens=[
