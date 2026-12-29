@@ -99,7 +99,7 @@
       enemy.body.setCollideWorldBounds(true);
       enemy.body.setSize(10,10);
       enemy.body.setImmovable(false);
-      this.physics.add.collider(enemy, solidGroup);
+      solidBodies.forEach(obstacle => this.physics.add.collider(enemy, obstacle));
       enemy.patrolDir = -1;
       enemy.startX = 430;
       alertIcon = this.add.text(0, 0, "!", {
