@@ -214,6 +214,13 @@
       const actor=createActor(scene,data.skin,data.shirt,0x40352e);
       actor.setPosition(pos.x,pos.y);
       actor.npcId=data.id; actor.data=data; actor.targetPos={x:pos.x,y:pos.y};
+      actor.scheduleAnchor={x:pos.x,y:pos.y};
+      actor.roamIndex=0; actor.roamWait=500+NPCS_DATA.findIndex(n=>n.id===data.id)*450;
+      actor.roamPoints = data.id==="mercador"
+        ? [[-7,0],[0,-6],[7,0],[0,5]]
+        : data.id==="moradora"
+          ? [[0,0],[7,-3],[10,3],[3,7],[-4,4]]
+          : [[0,0],[0,-7],[7,-5],[10,2],[4,7]];
       actor.label=scene.add.text(pos.x,pos.y-29,data.name,{
         fontFamily:"Arial",fontSize:"7px",color:"#f3e7c7",
         backgroundColor:"#26382c",padding:{x:3,y:2}
@@ -230,21 +237,33 @@
       npcs.forEach(npc=>{
         const slot=resolveSlot(npc.data,worldClock.minutes);
         const pos=VILLAGE_ANCHORS[slot.anchor];
-        npc.targetPos=pos;
+        const changed = !npc.scheduleAnchor || npc.scheduleAnchor.x!==pos.x || npc.scheduleAnchor.y!==pos.y;
+        npc.scheduleAnchor={x:pos.x,y:pos.y};
+        npc.targetPos={x:pos.x,y:pos.y};
+        if(changed){npc.roamIndex=0;npc.roamWait=350;}
         npc.scheduleState=slot.state;
         npc.label.setText(npc.data.name+(slot.state==="SLEEP"?" (zzz)":slot.state==="REST"?" *":""));
         if(snap) npc.setPosition(pos.x,pos.y);
       });
     }
 
-    // Movimento cinemático simples: não altera velocidade nem depende de colisores dinâmicos.
+    // Rotina contínua: cada habitante caminha entre pequenos pontos da sua área
+    // de trabalho/descanso e retorna ao ponto-base quando o horário muda.
     function updateNpcMovement(delta) {
       npcs.forEach(npc=>{
         const dx=npc.targetPos.x-npc.x, dy=npc.targetPos.y-npc.y;
         const distance=Math.hypot(dx,dy);
         if(distance>1){
-          const step=Math.min(distance,34*delta/1000);
+          const step=Math.min(distance,24*delta/1000);
           npc.setPosition(npc.x+dx/distance*step,npc.y+dy/distance*step);
+        } else {
+          npc.roamWait-=delta;
+          if(npc.roamWait<=0){
+            npc.roamIndex=(npc.roamIndex+1)%npc.roamPoints.length;
+            const [ox,oy]=npc.roamPoints[npc.roamIndex];
+            npc.targetPos={x:npc.scheduleAnchor.x+ox,y:npc.scheduleAnchor.y+oy};
+            npc.roamWait=900;
+          }
         }
         npc.setDepth(npc.y+10);
         npc.label.setPosition(npc.x,npc.y-29).setDepth(npc.y+11);
