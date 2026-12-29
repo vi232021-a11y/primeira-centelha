@@ -96,9 +96,28 @@
       pixelArt: true, antialias: false, backgroundColor: "#294b2c",
       physics: { default: "arcade", arcade: { debug: false } },
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-      scene: { create, update }
+      scene: { preload, create, update }
     };
     new Phaser.Game(config);
+
+    function preload() {
+      const root = "assets/";
+      const files = {
+        ground_grass:"ground/x4/grass_1.png", ground_grass2:"ground/x4/grass_2.png",
+        ground_grass3:"ground/x4/grass_3.png", ground_dark:"ground/x4/grass_dark.png",
+        ground_flowers:"ground/x4/grass_flowers.png", ground_dirt:"ground/x4/dirt.png",
+        ground_path:"ground/x4/dirt_path.png", water:"water/x4/water_moat_1.png",
+        tree_oak:"nature/x4/oak_tree.png", tree_pine:"nature/x4/pine_tree.png",
+        bush:"nature/x4/bush.png", flowers:"nature/x4/wildflowers.png", rock:"nature/x4/rock.png",
+        house:"props/x4/cottage.png", well:"props/x4/stone_well.png", fence:"props/x4/wood_fence.png",
+        stall:"props/x4/market_stall.png", sign:"props/x4/signpost.png", barrel:"props/x4/barrel.png",
+        chest:"items/x4/treasure_chest.png", coin:"items/x4/gold_coin.png",
+        char_knight:"characters/x4/knight.png", char_archer:"characters/x4/archer.png",
+        char_peasant:"characters/x4/peasant.png", char_merchant:"characters/x4/merchant.png",
+        char_guard:"characters/x4/guard.png", dragon:"animals/x4/dragon.png"
+      };
+      Object.entries(files).forEach(([key,path]) => this.load.image(key, root + path));
+    }
 
     function create() {
       solidBodies = [];
@@ -138,13 +157,13 @@
       drawDetails(this);
 
       // Objetos e habitantes interativos da vila.
-      chest = this.add.rectangle(190, 285, 15, 12, 0xd49b27).setStrokeStyle(2, 0x5a351b);
+      chest = this.add.image(190, 285, "chest").setDisplaySize(22, 18);
       chest.setDepth(296);
-      if (chestOpened) chest.setFillStyle(0x76501f);
+      if (chestOpened) chest.setTint(0x9a855f);
       NPCS_DATA.forEach(data => createScheduledNPC(this, data));
 
       // Criatura patrulhando a trilha oriental.
-      enemy = this.add.rectangle(430, 245, 14, 18, 0x5d9c55).setStrokeStyle(2, 0x263c25);
+      enemy = this.add.image(430, 245, "dragon").setDisplaySize(28, 30);
       enemy.setDepth(265);
       this.physics.add.existing(enemy);
       enemy.body.setCollideWorldBounds(true);
@@ -158,7 +177,7 @@
         backgroundColor: "#172016", padding: { x: 2, y: 0 }
       }).setVisible(false).setDepth(999);
 
-      leader = createActor(this, 0xffd18b, 0x416a8a, 0x293a4a);
+      leader = createActor(this, 0xffd18b, 0x416a8a, 0x293a4a, "char_knight");
       leader.setPosition(248, 246);
       this.physics.add.existing(leader);
       leader.body.setCollideWorldBounds(true);
@@ -166,8 +185,8 @@
       leader.body.setOffset(-5, 2);
       solidBodies.forEach(obstacle => this.physics.add.collider(leader, obstacle));
 
-      const ally1 = createActor(this, 0xe7c39a, 0x8b5146, 0x4b302d);
-      const ally2 = createActor(this, 0xe8c9a2, 0x63764a, 0x35442f);
+      const ally1 = createActor(this, 0xe7c39a, 0x8b5146, 0x4b302d, "char_archer");
+      const ally2 = createActor(this, 0xe8c9a2, 0x63764a, 0x35442f, "char_peasant");
       ally1.setPosition(232, 246); ally2.setPosition(216, 246);
       party = [ally1, ally2];
       npcs.forEach(npc => {
@@ -211,7 +230,8 @@
     function createScheduledNPC(scene,data) {
       const slot=resolveSlot(data,worldClock.minutes);
       const pos=VILLAGE_ANCHORS[slot.anchor];
-      const actor=createActor(scene,data.skin,data.shirt,0x40352e);
+      const actor=createActor(scene,data.skin,data.shirt,0x40352e,
+        data.id==="mercador"?"char_merchant":data.id==="guarda"?"char_guard":"char_peasant");
       actor.setPosition(pos.x,pos.y);
       actor.npcId=data.id; actor.data=data; actor.targetPos={x:pos.x,y:pos.y};
       actor.scheduleAnchor={x:pos.x,y:pos.y};
@@ -313,18 +333,17 @@
     }
 
     function drawTerrain(scene) {
-      const g = scene.add.graphics();
-      g.fillStyle(0x315b32,1); g.fillRect(0,0,WORLD_WIDTH,WORLD_HEIGHT);
-      g.fillStyle(0x38643a,.8);
-      for(let y=8;y<WORLD_HEIGHT;y+=24) for(let x=(y%48?4:16);x<WORLD_WIDTH;x+=28) {
-        g.fillRect(x,y,2,2); g.fillRect(x+7,y+5,1,2);
-      }
-      g.fillStyle(0x284d2c,.55);
-      for(let i=0;i<100;i++) {
+      const base=scene.add.tileSprite(WORLD_WIDTH/2,WORLD_HEIGHT/2,WORLD_WIDTH,WORLD_HEIGHT,"ground_grass");
+      base.setTileScale(.25).setDepth(0);
+      for(let i=0;i<92;i++) {
         const x=(i*73+19)%WORLD_WIDTH, y=(i*47+13)%WORLD_HEIGHT;
-        g.fillEllipse(x,y,7,3);
+        const key=i%13===0?"ground_flowers":i%4===0?"ground_dark":i%3===0?"ground_grass3":"ground_grass2";
+        scene.add.image(x,y,key).setDisplaySize(16,16).setAlpha(i%5===0?.8:.48).setDepth(1);
       }
-      g.setDepth(0);
+      for(let i=0;i<24;i++) {
+        const x=(i*97+31)%WORLD_WIDTH, y=(i*61+23)%WORLD_HEIGHT;
+        scene.add.image(x,y,"flowers").setDisplaySize(13,13).setDepth(y+2);
+      }
     }
 
     function drawPaths(scene) {
@@ -368,44 +387,20 @@
     }
 
     function drawHouse(scene,x,y,s,wall,roof) {
-      const g=scene.add.graphics();
-      const w=48*s,h=34*s;
-      g.fillStyle(0x17251a,.38); g.fillEllipse(x,y+14*s,62*s,19*s);
-      g.fillStyle(0x4d392b,1); g.fillRect(x-w/2,y-h/2,w,h);
-      g.fillStyle(wall,1); g.fillRect(x-w/2+3*s,y-h/2+3*s,w-6*s,h-6*s);
-      g.fillStyle(0x3f3027,1);
-      g.fillPoints([{x:x-w/2-4*s,y:y-h/2+3*s},{x:x,y:y-h/2-17*s},{x:x+w/2+4*s,y:y-h/2+3*s},{x:x+w/2-2*s,y:y-h/2+9*s},{x:x,y:y-h/2-8*s},{x:x-w/2+2*s,y:y-h/2+9*s}],true);
-      g.fillStyle(roof,1);
-      g.fillPoints([{x:x-w/2-2*s,y:y-h/2+1*s},{x:x,y:y-h/2-15*s},{x:x+w/2+2*s,y:y-h/2+1*s},{x:x,y:y-h/2+9*s}],true);
-      g.fillStyle(0xc08a54,1); g.fillRect(x-w/2+5*s,y-h/2+10*s,8*s,8*s);
-      g.fillStyle(0x263d3d,1); g.fillRect(x-w/2+6*s,y-h/2+11*s,6*s,6*s);
-      g.fillStyle(0x4a3025,1); g.fillRect(x+7*s,y+1*s,10*s,16*s);
-      g.fillStyle(0xb18b55,1); g.fillRect(x+9*s,y+3*s,2*s,13*s);
-      g.fillStyle(0x4a3025,1); g.fillRect(x-w/2+9*s,y-h/2-17*s,6*s,11*s);
-      g.fillStyle(0x9b7049,1); g.fillRect(x-w/2+8*s,y-h/2-18*s,8*s,3*s);
-      g.lineStyle(1,0xe0bd7b,.55); g.lineBetween(x-w/2+2*s,y+h/2-3*s,x+w/2-2*s,y+h/2-3*s);
-      g.setDepth(y+24*s);
+      scene.add.ellipse(x,y+15*s,60*s,17*s,0x17251a,.32).setDepth(y+1);
+      const house=scene.add.image(x,y-2*s,"house").setDisplaySize(60*s,60*s);
+      house.setDepth(y+24*s);
     }
 
     function drawTree(scene,x,y,variant) {
-      const g=scene.add.graphics();
-      const greens=[0x315d38,0x3d6b3c,0x496f42], light=[0x5b8449,0x668b4c,0x729052];
-      g.fillStyle(0x18271b,.38); g.fillEllipse(x,y+7,25,10);
-      g.fillStyle(0x68472e,1); g.fillRect(x-3,y-9,6,18);
-      g.fillStyle(greens[variant],1); g.fillEllipse(x,y-18,28,25);
-      g.fillStyle(light[variant],1); g.fillEllipse(x-4,y-22,17,14);
-      g.fillStyle(0x8aa35a,.65); g.fillEllipse(x+5,y-26,8,6);
-      g.setDepth(y+10);
+      scene.add.ellipse(x,y+7,27,9,0x18271b,.32).setDepth(y+1);
+      const key=variant===1?"tree_pine":"tree_oak";
+      scene.add.image(x,y-8,key).setDisplaySize(36,42).setDepth(y+10);
     }
 
     function drawWell(scene,x,y) {
-      const g=scene.add.graphics();
-      g.fillStyle(0x18251b,.4); g.fillEllipse(x,y+9,27,10);
-      g.fillStyle(0x8a8a79,1); g.fillEllipse(x,y,24,14);
-      g.fillStyle(0x3c4d4b,1); g.fillEllipse(x,y-1,15,8);
-      g.fillStyle(0x4b3528,1); g.fillRect(x-11,y-17,3,18); g.fillRect(x+8,y-17,3,18);
-      g.fillStyle(0x8b5536,1); g.fillPoints([{x:x-15,y:y-16},{x:x,y:y-27},{x:x+15,y:y-16}],true);
-      g.setDepth(y+15);
+      scene.add.ellipse(x,y+8,29,10,0x18251b,.35).setDepth(y+1);
+      scene.add.image(x,y-2,"well").setDisplaySize(34,34).setDepth(y+15);
     }
 
     function drawFence(scene,x,y,length) {
@@ -434,18 +429,24 @@
       }
     }
 
-    function createActor(scene,skin,shirt,legs) {
+    function createActor(scene,skin,shirt,legs,textureKey=null) {
       const c=scene.add.container(0,0);
-      const g=scene.add.graphics();
-      g.fillStyle(0x152018,.45); g.fillEllipse(0,8,15,6);
-      g.fillStyle(legs,1); g.fillRect(-5,1,4,7); g.fillRect(1,1,4,7);
-      g.fillStyle(shirt,1);
-      g.fillPoints([{x:-6,y:-5},{x:6,y:-5},{x:7,y:2},{x:4,y:5},{x:-4,y:5},{x:-7,y:2}],true);
-      g.fillStyle(0x2e2823,1); g.fillRect(-7,-5,3,7); g.fillRect(4,-5,3,7);
-      g.fillStyle(skin,1); g.fillEllipse(0,-9,11,12);
-      g.fillStyle(0x49372c,1); g.fillEllipse(0,-14,11,5);
-      g.fillStyle(0xf1d9a8,.8); g.fillRect(-2,-10,2,1);
-      c.add(g); c.setSize(14,22); c.setDepth(10);
+      if(textureKey && scene.textures.exists(textureKey)) {
+        const sprite=scene.add.image(0,-2,textureKey).setDisplaySize(20,26);
+        c.add(sprite);
+      } else {
+        const g=scene.add.graphics();
+        g.fillStyle(0x152018,.45); g.fillEllipse(0,8,15,6);
+        g.fillStyle(legs,1); g.fillRect(-5,1,4,7); g.fillRect(1,1,4,7);
+        g.fillStyle(shirt,1);
+        g.fillPoints([{x:-6,y:-5},{x:6,y:-5},{x:7,y:2},{x:4,y:5},{x:-4,y:5},{x:-7,y:2}],true);
+        g.fillStyle(0x2e2823,1); g.fillRect(-7,-5,3,7); g.fillRect(4,-5,3,7);
+        g.fillStyle(skin,1); g.fillEllipse(0,-9,11,12);
+        g.fillStyle(0x49372c,1); g.fillEllipse(0,-14,11,5);
+        g.fillStyle(0xf1d9a8,.8); g.fillRect(-2,-10,2,1);
+        c.add(g);
+      }
+      c.setSize(14,22); c.setDepth(10);
       return c;
     }
 
