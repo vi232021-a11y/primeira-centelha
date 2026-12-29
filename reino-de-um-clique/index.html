@@ -26,8 +26,7 @@
     <p>Brumavila · protótipo de exploração</p>
   </header>
   <main id="game-frame" aria-label="Área do jogo"><div id="game"></div></main>
-  <p class="help"><strong>Setas</strong> movimentam · <strong>Shift</strong> corre ·
-    explore a vila e encontre seus primeiros habitantes.</p>
+  <p class="help"><strong>Setas</strong> movimentam · <strong>Shift</strong> corre · <strong>Z / Enter</strong> interage e ataca quando a ATB estiver cheia.</p>
 
   <script>
     const WORLD_WIDTH = 512;
@@ -310,7 +309,7 @@
 
       // Detecção simples de proximidade: contato ou raio de percepção.
       if (enemy && enemy.active &&
-          Phaser.Math.Distance.Between(leader.x, leader.y, enemy.x, enemy.y) < 25) {
+          Phaser.Math.Distance.Between(leader.x, leader.y, enemy.x, enemy.y) < 58) {
         startSeamlessBattle(this);
       }
     }
