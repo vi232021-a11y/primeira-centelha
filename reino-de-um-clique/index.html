@@ -39,6 +39,7 @@
     let npcs = [];
     let dialogBox, dialogText, dialogFullText = "", dialogIndex = 0, dialogTimer = 0;
     let battleUI, atbBar, atbValue = 0, enemyHP = 30, battleLabel;
+    let solidGroup;
 
     const config = {
       type: Phaser.AUTO, parent: "game", width: 256, height: 224,
@@ -50,25 +51,32 @@
     new Phaser.Game(config);
 
     function create() {
+      solidGroup = this.physics.add.staticGroup();
       drawTerrain(this);
       drawPaths(this);
       drawPond(this, 78, 92);
+      addSolid(this, 78, 92, 72, 38);
       drawVillageSquare(this, 265, 226);
       drawHouse(this, 135, 130, 1.15, 0x8b4933, 0x58372c);
       drawHouse(this, 356, 112, 1.0, 0x9a6840, 0x59402e);
       drawHouse(this, 390, 294, 1.08, 0x7d4939, 0x49332b);
       drawHouse(this, 120, 330, 0.92, 0x9b7448, 0x57412f);
       drawHouse(this, 278, 54, 0.78, 0x8b6040, 0x4b392e);
+      // Colisões das construções: área de parede, sem bloquear o espaço à frente das portas.
+      [[135,130,1.15],[356,112,1.0],[390,294,1.08],[120,330,0.92],[278,54,0.78]].forEach(([x,y,s]) => addSolid(this,x,y+5,48*s,23*s));
       drawWell(this, 266, 222);
+      addSolid(this,266,222,22,15);
       drawFence(this, 40, 270, 70);
       drawFence(this, 430, 190, 42);
+      addSolid(this,75,270,74,5);
+      addSolid(this,451,190,46,5);
 
       const treeSpots = [
         [28,35],[45,145],[35,205],[45,370],[80,405],[180,390],[220,350],
         [310,385],[455,380],[480,330],[475,245],[470,45],[420,40],[300,30],
         [190,55],[160,270],[330,175],[220,160],[300,300],[75,220],[440,130]
       ];
-      treeSpots.forEach(([x,y],i) => drawTree(this,x,y,i%3));
+      treeSpots.forEach(([x,y],i) => { drawTree(this,x,y,i%3); addSolid(this,x,y+2,13,12); });
 
       drawDetails(this);
 
@@ -84,6 +92,9 @@
       enemy.setDepth(265);
       this.physics.add.existing(enemy);
       enemy.body.setCollideWorldBounds(true);
+      enemy.body.setSize(10,10);
+      enemy.body.setImmovable(false);
+      this.physics.add.collider(enemy, solidGroup);
       enemy.patrolDir = -1;
       enemy.startX = 430;
       alertIcon = this.add.text(0, 0, "!", {
@@ -97,11 +108,16 @@
       leader.body.setCollideWorldBounds(true);
       leader.body.setSize(10, 12);
       leader.body.setOffset(-5, 2);
+      this.physics.add.collider(leader, solidGroup);
 
       const ally1 = createActor(this, 0xe7c39a, 0x8b5146, 0x4b302d);
       const ally2 = createActor(this, 0xe8c9a2, 0x63764a, 0x35442f);
       ally1.setPosition(232, 246); ally2.setPosition(216, 246);
       party = [ally1, ally2];
+      npcs.forEach(npc => {
+        this.physics.add.collider(npc, solidGroup);
+        this.physics.add.collider(leader, npc);
+      });
       this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
       this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
       this.cameras.main.startFollow(leader, true, 0.12, 0.12);
@@ -127,6 +143,14 @@
         .setOrigin(0, 0.5).setScrollFactor(0).setDepth(1901).setVisible(false);
 
       for (let i=0;i<48;i++) history.push({x:leader.x-i*.35,y:leader.y});
+    }
+
+    function addSolid(scene,x,y,width,height) {
+      const blocker = scene.add.rectangle(x,y,width,height,0xffffff,0);
+      scene.physics.add.existing(blocker,true);
+      blocker.body.setSize(width,height);
+      solidGroup.add(blocker);
+      return blocker;
     }
 
     function drawTerrain(scene) {
@@ -273,6 +297,11 @@
       actor.dialogue = message;
       const label=scene.add.text(x,y-29,kind,{fontFamily:"Arial",fontSize:"7px",color:"#f3e7c7",backgroundColor:"#26382c",padding:{x:3,y:2}});
       label.setOrigin(.5); label.setDepth(y+11);
+      scene.physics.add.existing(actor);
+      actor.body.setCollideWorldBounds(true);
+      actor.body.setSize(10,10);
+      actor.body.setOffset(-5,1);
+      actor.body.setImmovable(true);
       npcs.push(actor);
       return actor;
     }
