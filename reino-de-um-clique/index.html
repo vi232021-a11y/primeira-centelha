@@ -31,8 +31,58 @@
   <script>
     const WORLD_WIDTH = 512;
     const WORLD_HEIGHT = 448;
+    const SAVE_KEY = "reino_brumavila_npc_v2";
+    const VILLAGE_ANCHORS = {
+      praca_mercador: { x: 232, y: 204 },
+      casa_mercador: { x: 135, y: 152 },
+      trilha_moradora: { x: 300, y: 250 },
+      poco_moradora: { x: 290, y: 240 },
+      vigia_leste: { x: 350, y: 205 },
+      descanso_guarda: { x: 420, y: 320 }
+    };
+    const NPCS_DATA = [
+      { id:"mercador", name:"mercador", skin:0xd2a65c, shirt:0x6b3941,
+        schedule:[
+          {start:420,end:1080,anchor:"praca_mercador",state:"WORK"},
+          {start:1080,end:1320,anchor:"vigia_leste",state:"REST"},
+          {start:1320,end:420,anchor:"casa_mercador",state:"SLEEP"}
+        ]},
+      { id:"moradora", name:"moradora", skin:0xb9c5bd, shirt:0x405d77,
+        schedule:[
+          {start:480,end:1140,anchor:"trilha_moradora",state:"WORK"},
+          {start:1140,end:1380,anchor:"poco_moradora",state:"REST"},
+          {start:1380,end:480,anchor:"poco_moradora",state:"SLEEP"}
+        ]},
+      { id:"guarda", name:"guarda", skin:0xd6b18a, shirt:0x54734a,
+        schedule:[
+          {start:360,end:1200,anchor:"vigia_leste",state:"WORK"},
+          {start:1200,end:1440,anchor:"descanso_guarda",state:"REST"},
+          {start:0,end:360,anchor:"descanso_guarda",state:"SLEEP"}
+        ]}
+    ];
+    class WorldClock {
+      constructor(minutes=540,day=1){this.minutes=minutes;this.day=day;}
+      update(delta,rate=1.5){this.addMinutes(delta/1000*rate);}
+      advanceHours(hours){this.addMinutes(hours*60);}
+      addMinutes(value){this.minutes+=value;while(this.minutes>=1440){this.minutes-=1440;this.day++;}}
+      format(){const m=Math.floor(this.minutes)%1440;return `D${this.day} ${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;}
+    }
+    function loadSaveState(){
+      try{
+        const raw=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+        return {clock:new WorldClock(raw?.minutes??540,raw?.day??1),flags:raw?.flags||{},runtime:raw?.runtime||{}};
+      }catch{return {clock:new WorldClock(),flags:{},runtime:{}};}
+    }
+    let {clock:worldClock,flags:saveFlags,runtime:npcRuntime}=loadSaveState();
+    function persistSaveState(){
+      try{localStorage.setItem(SAVE_KEY,JSON.stringify({minutes:worldClock.minutes,day:worldClock.day,flags:saveFlags,runtime:npcRuntime}));}catch{}
+    }
+    function resolveSlot(data,minutes){
+      const m=Math.floor(minutes)%1440;
+      return data.schedule.find(s=>s.start<=s.end?(m>=s.start&&m<s.end):(m>=s.start||m<s.end))||data.schedule[0];
+    }
     const history = [];
-    let leader, party = [], cursors, shiftKey, actionKey, enterKey;
+    let leader, party = [], cursors, shiftKey, actionKey, enterKey, timeKey, clockText;
     let facing = { x: 0, y: 1 };
     let gameState = "EXPLORE";
     let chest, chestOpened = false, enemy, alertIcon;
@@ -52,6 +102,8 @@
 
     function create() {
       solidBodies = [];
+      npcs = [];
+      chestOpened = !!saveFlags.selo_achado;
       drawTerrain(this);
       drawPaths(this);
       drawPond(this, 78, 92);
@@ -88,9 +140,8 @@
       // Objetos e habitantes interativos da vila.
       chest = this.add.rectangle(190, 285, 15, 12, 0xd49b27).setStrokeStyle(2, 0x5a351b);
       chest.setDepth(296);
-      drawNPC(this, 232, 204, 0xd2a65c, 0x6b3941, "mercador", "As mercadorias chegaram hoje. Dê uma olhada!");
-      drawNPC(this, 300, 250, 0xb9c5bd, 0x405d77, "moradora", "A estrada ao leste anda perigosa. Vi criaturas rondando por lá.");
-      drawNPC(this, 350, 205, 0xd6b18a, 0x54734a, "guarda", "Estou de vigia. Se encontrar monstros, mantenha distância.");
+      if (chestOpened) chest.setFillStyle(0x76501f);
+      NPCS_DATA.forEach(data => createScheduledNPC(this, data));
 
       // Criatura patrulhando a trilha oriental.
       enemy = this.add.rectangle(430, 245, 14, 18, 0x5d9c55).setStrokeStyle(2, 0x263c25);
@@ -130,6 +181,12 @@
       shiftKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
       actionKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
       enterKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
+      timeKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.T);
+
+      clockText = this.add.text(8, 6, worldClock.format(), {
+        fontFamily: "monospace", fontSize: "8px", color: "#f3e7c7",
+        backgroundColor: "#102a6bcc", padding: { x: 4, y: 2 }
+      }).setScrollFactor(0).setDepth(2100);
 
       // Interface de diálogo e combate fixa na tela.
       dialogBox = this.add.rectangle(128, 190, 240, 48, 0x102a6b, 0.97)
@@ -148,6 +205,72 @@
         .setOrigin(0, 0.5).setScrollFactor(0).setDepth(1901).setVisible(false);
 
       for (let i=0;i<48;i++) history.push({x:leader.x-i*.35,y:leader.y});
+      syncNpcSchedules(true);
+    }
+
+    function createScheduledNPC(scene,data) {
+      const slot=resolveSlot(data,worldClock.minutes);
+      const pos=VILLAGE_ANCHORS[slot.anchor];
+      const actor=createActor(scene,data.skin,data.shirt,0x40352e);
+      actor.setPosition(pos.x,pos.y);
+      actor.npcId=data.id; actor.data=data; actor.targetPos={x:pos.x,y:pos.y};
+      actor.label=scene.add.text(pos.x,pos.y-29,data.name,{
+        fontFamily:"Arial",fontSize:"7px",color:"#f3e7c7",
+        backgroundColor:"#26382c",padding:{x:3,y:2}
+      }).setOrigin(.5).setDepth(pos.y+11);
+      scene.physics.add.existing(actor);
+      actor.body.setCollideWorldBounds(true);
+      actor.body.setSize(10,10);
+      actor.body.setOffset(-5,1);
+      actor.body.setImmovable(true);
+      npcs.push(actor);
+    }
+
+    function syncNpcSchedules(snap=false) {
+      npcs.forEach(npc=>{
+        const slot=resolveSlot(npc.data,worldClock.minutes);
+        const pos=VILLAGE_ANCHORS[slot.anchor];
+        npc.targetPos=pos;
+        npc.scheduleState=slot.state;
+        npc.label.setText(npc.data.name+(slot.state==="SLEEP"?" (zzz)":slot.state==="REST"?" *":""));
+        if(snap) npc.setPosition(pos.x,pos.y);
+      });
+    }
+
+    // Movimento cinemático simples: não altera velocidade nem depende de colisores dinâmicos.
+    function updateNpcMovement(delta) {
+      npcs.forEach(npc=>{
+        const dx=npc.targetPos.x-npc.x, dy=npc.targetPos.y-npc.y;
+        const distance=Math.hypot(dx,dy);
+        if(distance>1){
+          const step=Math.min(distance,34*delta/1000);
+          npc.setPosition(npc.x+dx/distance*step,npc.y+dy/distance*step);
+        }
+        npc.setDepth(npc.y+10);
+        npc.label.setPosition(npc.x,npc.y-29).setDepth(npc.y+11);
+      });
+    }
+
+    function resolveNpcDialogue(npc) {
+      if(npc.npcId==="mercador"){
+        if(saveFlags.selo_achado && saveFlags.guarda_informado && !saveFlags.selo_entregue){
+          saveFlags.selo_entregue=true; persistSaveState();
+          return "Você trouxe o selo e avisou o guarda. Minha dívida está resolvida. Obrigado!";
+        }
+        if(saveFlags.selo_entregue) return "Brumavila está em dívida com você. Finalmente posso ficar em paz.";
+        if(saveFlags.selo_achado) return "O selo está com você! Fale com o guarda antes de me entregar.";
+        return "As mercadorias chegaram hoje. Ouvi dizer que há um selo antigo perto do baú.";
+      }
+      if(npc.npcId==="guarda"){
+        if(saveFlags.selo_achado && !saveFlags.guarda_informado){
+          saveFlags.guarda_informado=true; persistSaveState();
+          return "Este selo confirma o que eu temia. Vou liberar a trilha. Avise o mercador.";
+        }
+        if(saveFlags.guarda_informado) return "A trilha está liberada. O mercador precisa saber que o selo foi reconhecido.";
+        return "Estou de vigia. Se encontrar um selo antigo, traga-o até mim.";
+      }
+      if(saveFlags.selo_entregue) return "O pessoal está mais tranquilo. Obrigada por ajudar Brumavila.";
+      return "A estrada ao leste anda perigosa. Ouvi passos perto da água e vi algo brilhando junto ao baú.";
     }
 
     function addSolid(scene,x,y,width,height) {
@@ -295,22 +418,6 @@
       return c;
     }
 
-    function drawNPC(scene,x,y,skin,shirt,kind,message) {
-      const actor=createActor(scene,skin,shirt,0x40352e);
-      actor.setPosition(x,y); actor.setDepth(y+10);
-      actor.npcKind = kind;
-      actor.dialogue = message;
-      const label=scene.add.text(x,y-29,kind,{fontFamily:"Arial",fontSize:"7px",color:"#f3e7c7",backgroundColor:"#26382c",padding:{x:3,y:2}});
-      label.setOrigin(.5); label.setDepth(y+11);
-      scene.physics.add.existing(actor);
-      actor.body.setCollideWorldBounds(true);
-      actor.body.setSize(10,10);
-      actor.body.setOffset(-5,1);
-      actor.body.setImmovable(true);
-      npcs.push(actor);
-      return actor;
-    }
-
     function update(time, delta) {
       if (!leader || !leader.body || !cursors) return;
 
@@ -338,6 +445,16 @@
         return;
       }
 
+      if (Phaser.Input.Keyboard.JustDown(timeKey)) {
+        worldClock.advanceHours(2);
+        syncNpcSchedules(false);
+        persistSaveState();
+      }
+      const previousHour=Math.floor(worldClock.minutes/60);
+      worldClock.update(delta,1.5);
+      if(Math.floor(worldClock.minutes/60)!==previousHour) syncNpcSchedules(false);
+      clockText.setText(worldClock.format());
+      updateNpcMovement(delta);
       handleExploration(this);
       handleEnemyPatrol();
 
@@ -396,13 +513,15 @@
       if (nearest.type === "chest") {
         if (!chestOpened) {
           chestOpened = true;
+          saveFlags.selo_achado = true;
           chest.setFillStyle(0x76501f);
-          openDialog("Você abriu o baú e encontrou uma poção. (Item de teste)");
+          persistSaveState();
+          openDialog("Você abriu o baú e encontrou um selo antigo.");
         } else {
           openDialog("O baú está vazio.");
         }
       } else {
-        openDialog(nearest.object.dialogue);
+        openDialog(resolveNpcDialogue(nearest.object));
       }
     }
 
@@ -472,6 +591,8 @@
           battleUI.setVisible(false);
           battleLabel.setVisible(false);
           atbBar.setVisible(false);
+          saveFlags.patrulha_derrotada = true;
+          persistSaveState();
           openDialog("Vitória! A criatura foi derrotada. Recompensas de teste: 12 EXP e 25 moedas.");
         }
       }
