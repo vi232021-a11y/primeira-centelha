@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#17251c" />
+  <title>Reino de um Clique — Vila de Brumavila</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #111a15; color: #e9e3cf; font-family: Georgia, "Times New Roman", serif; }
+    body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 18px 12px; }
+    .heading { text-align: center; }
+    .heading h1 { margin: 0 0 5px; color: #d7bd78; font-size: clamp(20px, 4vw, 28px); letter-spacing: .06em; }
+    .heading p { margin: 0; color: #a9ad9d; font: 13px Arial, sans-serif; }
+    #game-frame { width: min( min(768px, 96vw), calc((100vh - 145px) * 1.142857) ); aspect-ratio: 256 / 224; border: 3px solid #79633b; background: #294b2c; box-shadow: 0 12px 40px #0009, inset 0 0 0 2px #171d17; overflow: hidden; }
+    #game { width: 100%; height: 100%; }
+    #game canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+    .help { max-width: 768px; color: #c2c5b7; text-align: center; font: 13px/1.5 Arial, sans-serif; }
+    .help strong { color: #e4cf91; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+</head>
+<body>
+  <header class="heading">
+    <h1>Reino de um Clique</h1>
+    <p>Brumavila · protótipo de exploração</p>
+  </header>
+  <main id="game-frame" aria-label="Área do jogo"><div id="game"></div></main>
+  <p class="help"><strong>Setas</strong> movimentam · <strong>Shift</strong> corre · <strong>Z / Enter</strong> interage e ataca quando a ATB estiver cheia.</p>
+
+  <script>
+    const WORLD_WIDTH = 512;
+    const WORLD_HEIGHT = 448;
+    const SAVE_KEY = "reino_brumavila_npc_v2";
+    const VILLAGE_ANCHORS = {
+      praca_mercador: { x: 232, y: 204 },
+      casa_mercador: { x: 135, y: 152 },
+      trilha_moradora: { x: 300, y: 250 },
+      poco_moradora: { x: 290, y: 240 },
+      vigia_leste: { x: 350, y: 205 },
+      descanso_guarda: { x: 420, y: 320 }
+    };
+    const NPCS_DATA = [
+      { id:"mercador", name:"mercador", skin:0xd2a65c, shirt:0x6b3941,
+        schedule:[
+          {start:420,end:1080,anchor:"praca_mercador",state:"WORK"},
+          {start:1080,end:1320,anchor:"vigia_leste",state:"REST"},
+          {start:1320,end:420,anchor:"casa_mercador",state:"SLEEP"}
+        ]},
+      { id:"moradora", name:"moradora", skin:0xb9c5bd, shirt:0x405d77,
+        schedule:[
+          {start:480,end:1140,anchor:"trilha_moradora",state:"WORK"},
+          {start:1140,end:1380,anchor:"poco_moradora",state:"REST"},
+          {start:1380,end:480,anchor:"poco_moradora",state:"SLEEP"}
+        ]},
+      { id:"guarda", name:"guarda", skin:0xd6b18a, shirt:0x54734a,
+        schedule:[
+          {start:360,end:1200,anchor:"vigia_leste",state:"WORK"},
+          {start:1200,end:1440,anchor:"descanso_guarda",state:"REST"},
+          {start:0,end:360,anchor:"descanso_guarda",state:"SLEEP"}
+        ]}
+    ];
+    class WorldClock {
+      constructor(minutes=540,day=1){this.minutes=minutes;this.day=day;}
+      update(delta,rate=1.5){this.addMinutes(delta/1000*rate);}
+      advanceHours(hours){this.addMinutes(hours*60);}
+      addMinutes(value){this.minutes+=value;while(this.minutes>=1440){this.minutes-=1440;this.day++;}}
+      format(){const m=Math.floor(this.minutes)%1440;return `D${this.day} ${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;}
+    }
+    function loadSaveState(){
+      try{
+        const raw=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+        return {clock:new WorldClock(raw?.minutes??540,raw?.day??1),flags:raw?.flags||{},runtime:raw?.runtime||{}};
+      }catch{return {clock:new WorldClock(),flags:{},runtime:{}};}
+    }
+    let {clock:worldClock,flags:saveFlags,runtime:npcRuntime}=loadSaveState();
+    function persistSaveState(){
+      try{localStorage.setItem(SAVE_KEY,JSON.stringify({minutes:worldClock.minutes,day:worldClock.day,flags:saveFlags,runtime:npcRuntime}));}catch{}
+    }
+    function resolveSlot(data,minutes){
+      const m=Math.floor(minutes)%1440;
+      return data.schedule.find(s=>s.start<=s.end?(m>=s.start&&m<s.end):(m>=s.start||m<s.end))||data.schedule[0];
+    }
+    const history = [];
+    let leader, party = [], cursors, shiftKey, actionKey, enterKey, timeKey, clockText;
+    let facing = { x: 0, y: 1 };
+    let gameState = "EXPLORE";
+    let chest, chestOpened = false, enemy, alertIcon;
+    let npcs = [];
+    let dialogBox, dialogText, dialogFullText = "", dialogIndex = 0, dialogTimer = 0;
+    let battleUI, atbBar, atbValue = 0, enemyHP = 30, battleLabel;
+    let solidBodies = [];
+
+    const config = {
+      type: Phaser.AUTO, parent: "game", width: 256, height: 224,
+      pixelArt: true, antialias: false, backgroundColor: "#294b2c",
+      physics: { default: "arcade", arcade: { debug: false } },
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      scene: { create, update }
+    };
+    new Phaser.Game(config);
+
+    function create() {
+      solidBodies = [];
+      npcs = [];
+      chestOpened = !!saveFlags.selo_achado;
+      drawTerrain(this);
+      drawPaths(this);
+      drawPond(this, 78, 92);
+      addSolid(this, 78, 92, 72, 38);
+      drawVillageSquare(this, 265, 226);
+      drawHouse(this, 135, 130, 1.15, 0x8b4933, 0x58372c);
+      drawHouse(this, 356, 112, 1.0, 0x9a6840, 0x59402e);
+      drawHouse(this, 390, 294, 1.08, 0x7d4939, 0x49332b);
+      drawHouse(this, 120, 330, 0.92, 0x9b7448, 0x57412f);
+      drawHouse(this, 278, 54, 0.78, 0x8b6040, 0x4b392e);
+      // Colisões das construções: área de parede, sem bloquear o espaço à frente das portas.
+      // Paredes em segmentos: a abertura frontal de cada porta permanece livre.
+      [[135,130,1.15],[356,112,1.0],[390,294,1.08],[120,330,0.92],[278,54,0.78]].forEach(([x,y,s]) => {
+        const w=48*s, h=23*s, doorX=x+12*s;
+        addSolid(this,x-w/2+((doorX-(x-w/2))/2),y+5,(doorX-(x-w/2)),h);
+        addSolid(this,doorX+5*s+(x+w/2-(doorX+5*s))/2,y+5,x+w/2-(doorX+5*s),h);
+      });
+      drawWell(this, 266, 222);
+      addSolid(this,266,222,22,15);
+      drawFence(this, 40, 270, 70);
+      drawFence(this, 430, 190, 42);
+      addSolid(this,75,270,74,5);
+      addSolid(this,451,190,46,5);
+
+      const treeSpots = [
+        [28,35],[45,145],[35,205],[45,370],[80,405],[180,390],[220,350],
+        [310,385],[455,380],[480,330],[475,245],[470,45],[420,40],[300,30],
+        [190,55],[160,270],[330,175],[220,160],[300,300],[75,220],[440,130]
+      ];
+      treeSpots.forEach(([x,y],i) => { drawTree(this,x,y,i%3); addSolid(this,x,y+2,13,12); });
+
+      drawDetails(this);
+
+      // Objetos e habitantes interativos da vila.
+      chest = this.add.rectangle(190, 285, 15, 12, 0xd49b27).setStrokeStyle(2, 0x5a351b);
+      chest.setDepth(296);
+      if (chestOpened) chest.setFillStyle(0x76501f);
+      NPCS_DATA.forEach(data => createScheduledNPC(this, data));
+
+      // Criatura patrulhando a trilha oriental.
+      enemy = this.add.rectangle(430, 245, 14, 18, 0x5d9c55).setStrokeStyle(2, 0x263c25);
+      enemy.setDepth(265);
+      this.physics.add.existing(enemy);
+      enemy.body.setCollideWorldBounds(true);
+      enemy.body.setSize(10,10);
+      enemy.body.setImmovable(false);
+      solidBodies.forEach(obstacle => this.physics.add.collider(enemy, obstacle));
+      enemy.patrolDir = -1;
+      enemy.startX = 430;
+      alertIcon = this.add.text(0, 0, "!", {
+        fontFamily: "monospace", fontSize: "13px", color: "#ffea00",
+        backgroundColor: "#172016", padding: { x: 2, y: 0 }
+      }).setVisible(false).setDepth(999);
+
+      leader = createActor(this, 0xffd18b, 0x416a8a, 0x293a4a);
+      leader.setPosition(248, 246);
+      this.physics.add.existing(leader);
+      leader.body.setCollideWorldBounds(true);
+      leader.body.setSize(10, 12);
+      leader.body.setOffset(-5, 2);
+      solidBodies.forEach(obstacle => this.physics.add.collider(leader, obstacle));
+
+      const ally1 = createActor(this, 0xe7c39a, 0x8b5146, 0x4b302d);
+      const ally2 = createActor(this, 0xe8c9a2, 0x63764a, 0x35442f);
+      ally1.setPosition(232, 246); ally2.setPosition(216, 246);
+      party = [ally1, ally2];
+      npcs.forEach(npc => {
+        solidBodies.forEach(obstacle => this.physics.add.collider(npc, obstacle));
+        this.physics.add.collider(leader, npc);
+      });
+      this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+      this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+      this.cameras.main.startFollow(leader, true, 0.12, 0.12);
+      cursors = this.input.keyboard.createCursorKeys();
+      shiftKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
+      actionKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
+      enterKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
+      timeKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.T);
+
+      clockText = this.add.text(8, 6, worldClock.format(), {
+        fontFamily: "monospace", fontSize: "8px", color: "#f3e7c7",
+        backgroundColor: "#102a6bcc", padding: { x: 4, y: 2 }
+      }).setScrollFactor(0).setDepth(2100);
+
+      // Interface de diálogo e combate fixa na tela.
+      dialogBox = this.add.rectangle(128, 190, 240, 48, 0x102a6b, 0.97)
+        .setStrokeStyle(2, 0xffffff).setScrollFactor(0).setDepth(2000).setVisible(false);
+      dialogText = this.add.text(16, 172, "", {
+        fontFamily: "monospace", fontSize: "9px", color: "#ffffff",
+        wordWrap: { width: 224 }, lineSpacing: 2
+      }).setScrollFactor(0).setDepth(2001).setVisible(false);
+
+      battleUI = this.add.rectangle(128, 200, 244, 36, 0x0b193d, 0.97)
+        .setStrokeStyle(2, 0xffffff).setScrollFactor(0).setDepth(1900).setVisible(false);
+      battleLabel = this.add.text(12, 184, "GRUPO  ATB", {
+        fontFamily: "monospace", fontSize: "9px", color: "#ffd166"
+      }).setScrollFactor(0).setDepth(1901).setVisible(false);
+      atbBar = this.add.rectangle(91, 197, 1, 7, 0x06d6a0)
+        .setOrigin(0, 0.5).setScrollFactor(0).setDepth(1901).setVisible(false);
+
+      for (let i=0;i<48;i++) history.push({x:leader.x-i*.35,y:leader.y});
+      syncNpcSchedules(true);
+    }
+
+    function createScheduledNPC(scene,data) {
+      const slot=resolveSlot(data,worldClock.minutes);
+      const pos=VILLAGE_ANCHORS[slot.anchor];
+      const actor=createActor(scene,data.skin,data.shirt,0x40352e);
+      actor.setPosition(pos.x,pos.y);
+      actor.npcId=data.id; actor.data=data; actor.targetPos={x:pos.x,y:pos.y};
+      actor.scheduleAnchor={x:pos.x,y:pos.y};
+      actor.roamIndex=0; actor.roamWait=500+NPCS_DATA.findIndex(n=>n.id===data.id)*450;
+      actor.animClock=0; actor.walking=false;
+      actor.roamPoints = data.id==="mercador"
+        ? [[-7,0],[0,-6],[7,0],[0,5]]
+        : data.id==="moradora"
+          ? [[0,0],[7,-3],[10,3],[3,7],[-4,4]]
+          : [[0,0],[0,-7],[7,-5],[10,2],[4,7]];
+      actor.label=scene.add.text(pos.x,pos.y-29,data.name,{
+        fontFamily:"Arial",fontSize:"7px",color:"#f3e7c7",
+        backgroundColor:"#26382c",padding:{x:3,y:2}
+      }).setOrigin(.5).setDepth(pos.y+11);
+      scene.physics.add.existing(actor);
+      actor.body.setCollideWorldBounds(true);
+      actor.body.setSize(10,10);
+      actor.body.setOffset(-5,1);
+      actor.body.setImmovable(true);
+      npcs.push(actor);
+    }
+
+    function syncNpcSchedules(snap=false) {
+      npcs.forEach(npc=>{
+        const slot=resolveSlot(npc.data,worldClock.minutes);
+        const pos=VILLAGE_ANCHORS[slot.anchor];
+        const changed = !npc.scheduleAnchor || npc.scheduleAnchor.x!==pos.x || npc.scheduleAnchor.y!==pos.y;
+        npc.scheduleAnchor={x:pos.x,y:pos.y};
+        npc.targetPos={x:pos.x,y:pos.y};
+        if(changed){npc.roamIndex=0;npc.roamWait=350;}
+        npc.scheduleState=slot.state;
+        npc.label.setText(npc.data.name+(slot.state==="SLEEP"?" (zzz)":slot.state==="REST"?" *":""));
+        if(snap) npc.setPosition(pos.x,pos.y);
+      });
+    }
+
+    // Rotina contínua: cada habitante caminha entre pequenos pontos da sua área
+    // de trabalho/descanso e retorna ao ponto-base quando o horário muda.
+    function updateNpcMovement(delta) {
+      npcs.forEach(npc=>{
+        const dx=npc.targetPos.x-npc.x, dy=npc.targetPos.y-npc.y;
+        const distance=Math.hypot(dx,dy);
+        npc.animClock+=delta;
+        npc.walking=distance>1;
+        if(npc.walking){
+          const step=Math.min(distance,24*delta/1000);
+          npc.setPosition(npc.x+dx/distance*step,npc.y+dy/distance*step);
+          // Inclinação discreta durante a caminhada, sem alterar o corpo de colisão.
+          npc.rotation=Math.sin(npc.animClock/85)*0.035;
+        } else {
+          npc.rotation=Math.sin(npc.animClock/520)*0.012;
+          npc.roamWait-=delta;
+          if(npc.roamWait<=0){
+            npc.roamIndex=(npc.roamIndex+1)%npc.roamPoints.length;
+            const [ox,oy]=npc.roamPoints[npc.roamIndex];
+            npc.targetPos={x:npc.scheduleAnchor.x+ox,y:npc.scheduleAnchor.y+oy};
+            npc.roamWait=900;
+          }
+        }
+        npc.setDepth(npc.y+10);
+        npc.label.setPosition(npc.x,npc.y-29).setDepth(npc.y+11);
+      });
+    }
+
+    function resolveNpcDialogue(npc) {
+      const hour=Math.floor(worldClock.minutes/60);
+      const timeRemark = npc.scheduleState==="SLEEP"
+        ? " Está muito tarde; precisamos descansar."
+        : hour<10 ? " Bom dia, viajante."
+        : hour<17 ? " Que os caminhos lhe sejam favoráveis."
+        : " O dia está terminando por aqui.";
+      if(npc.npcId==="mercador"){
+        if(saveFlags.selo_achado && saveFlags.guarda_informado && !saveFlags.selo_entregue){
+          saveFlags.selo_entregue=true; persistSaveState();
+          return "Você trouxe o selo e avisou o guarda. Minha dívida está resolvida. Obrigado!";
+        }
+        if(saveFlags.selo_entregue) return "Brumavila está em dívida com você. Finalmente posso ficar em paz."+timeRemark;
+        if(saveFlags.selo_achado) return "O selo está com você! Fale com o guarda antes de me entregar."+timeRemark;
+        return "As mercadorias chegaram hoje. Ouvi dizer que há um selo antigo perto do baú."+timeRemark;
+      }
+      if(npc.npcId==="guarda"){
+        if(saveFlags.selo_achado && !saveFlags.guarda_informado){
+          saveFlags.guarda_informado=true; persistSaveState();
+          return "Este selo confirma o que eu temia. Vou liberar a trilha. Avise o mercador.";
+        }
+        if(saveFlags.guarda_informado) return "A trilha está liberada. O mercador precisa saber que o selo foi reconhecido."+timeRemark;
+        return "Estou de vigia. Se encontrar um selo antigo, traga-o até mim."+timeRemark;
+      }
+      if(saveFlags.selo_entregue) return "O pessoal está mais tranquilo. Obrigada por ajudar Brumavila."+timeRemark;
+      return "A estrada ao leste anda perigosa. Ouvi passos perto da água e vi algo brilhando junto ao baú."+timeRemark;
+    }
+
+    function addSolid(scene,x,y,width,height) {
+      const blocker = scene.add.rectangle(x,y,width,height,0xffffff,0);
+      scene.physics.add.existing(blocker,true);
+      blocker.body.setSize(width,height);
+      solidBodies.push(blocker);
+      return blocker;
+    }
+
+    function drawTerrain(scene) {
+      const g = scene.add.graphics();
+      g.fillStyle(0x315b32,1); g.fillRect(0,0,WORLD_WIDTH,WORLD_HEIGHT);
+      g.fillStyle(0x38643a,.8);
+      for(let y=8;y<WORLD_HEIGHT;y+=24) for(let x=(y%48?4:16);x<WORLD_WIDTH;x+=28) {
+        g.fillRect(x,y,2,2); g.fillRect(x+7,y+5,1,2);
+      }
+      g.fillStyle(0x284d2c,.55);
+      for(let i=0;i<100;i++) {
+        const x=(i*73+19)%WORLD_WIDTH, y=(i*47+13)%WORLD_HEIGHT;
+        g.fillEllipse(x,y,7,3);
+      }
+      g.setDepth(0);
+    }
+
+    function drawPaths(scene) {
+      const g=scene.add.graphics();
+      g.lineStyle(28,0x6f5b3c,1); g.beginPath();
+      g.moveTo(-10,238); g.lineTo(95,238); g.lineTo(165,220);
+      g.lineTo(265,226); g.lineTo(365,226); g.lineTo(530,248); g.strokePath();
+      g.lineStyle(19,0x806a47,1); g.beginPath();
+      g.moveTo(265,226); g.lineTo(266,150); g.lineTo(260,70); g.strokePath();
+      g.lineStyle(2,0x9b8358,.45); g.beginPath();
+      g.moveTo(-10,229); g.lineTo(95,229); g.lineTo(165,211); g.lineTo(265,217); g.lineTo(365,217); g.lineTo(530,239); g.strokePath();
+      g.lineStyle(2,0x9b8358,.4); g.beginPath(); g.moveTo(256,226); g.lineTo(257,150); g.lineTo(251,70); g.strokePath();
+      g.setDepth(1);
+    }
+
+    function drawPond(scene,x,y) {
+      const g=scene.add.graphics();
+      g.fillStyle(0x1d3928,1); g.fillEllipse(x,y+5,92,57);
+      g.fillStyle(0x527f78,1); g.fillEllipse(x,y,88,52);
+      g.fillStyle(0x6b9a8a,1); g.fillEllipse(x-4,y-4,65,30);
+      g.fillStyle(0x9ab49a,.65); g.fillEllipse(x-12,y-7,24,5);
+      g.fillStyle(0x78934d,1); g.fillEllipse(x+38,y-8,12,7);
+      g.setDepth(2);
+      for(let i=0;i<7;i++) {
+        const reed=scene.add.graphics(); reed.lineStyle(2,0x6d8a49,1);
+        reed.lineBetween(x-43+i*4,y+20,x-47+i*4,y+8);
+        reed.setDepth(y+30);
+      }
+    }
+
+    function drawVillageSquare(scene,x,y) {
+      const g=scene.add.graphics();
+      g.fillStyle(0x5b4b35,1); g.fillEllipse(x,y+3,102,57);
+      g.fillStyle(0x8a7652,1); g.fillEllipse(x,y,98,53);
+      g.lineStyle(2,0xb19a6a,.55); g.strokeEllipse(x,y,88,45);
+      for(let i=0;i<14;i++) {
+        const a=i*.449, px=x+Math.cos(a)*37, py=y+Math.sin(a)*18;
+        g.fillStyle(0x66583f,.8); g.fillCircle(px,py,1.5);
+      }
+      g.setDepth(2);
+    }
+
+    function drawHouse(scene,x,y,s,wall,roof) {
+      const g=scene.add.graphics();
+      const w=48*s,h=34*s;
+      g.fillStyle(0x17251a,.38); g.fillEllipse(x,y+14*s,62*s,19*s);
+      g.fillStyle(0x4d392b,1); g.fillRect(x-w/2,y-h/2,w,h);
+      g.fillStyle(wall,1); g.fillRect(x-w/2+3*s,y-h/2+3*s,w-6*s,h-6*s);
+      g.fillStyle(0x3f3027,1);
+      g.fillPoints([{x:x-w/2-4*s,y:y-h/2+3*s},{x:x,y:y-h/2-17*s},{x:x+w/2+4*s,y:y-h/2+3*s},{x:x+w/2-2*s,y:y-h/2+9*s},{x:x,y:y-h/2-8*s},{x:x-w/2+2*s,y:y-h/2+9*s}],true);
+      g.fillStyle(roof,1);
+      g.fillPoints([{x:x-w/2-2*s,y:y-h/2+1*s},{x:x,y:y-h/2-15*s},{x:x+w/2+2*s,y:y-h/2+1*s},{x:x,y:y-h/2+9*s}],true);
+      g.fillStyle(0xc08a54,1); g.fillRect(x-w/2+5*s,y-h/2+10*s,8*s,8*s);
+      g.fillStyle(0x263d3d,1); g.fillRect(x-w/2+6*s,y-h/2+11*s,6*s,6*s);
+      g.fillStyle(0x4a3025,1); g.fillRect(x+7*s,y+1*s,10*s,16*s);
+      g.fillStyle(0xb18b55,1); g.fillRect(x+9*s,y+3*s,2*s,13*s);
+      g.fillStyle(0x4a3025,1); g.fillRect(x-w/2+9*s,y-h/2-17*s,6*s,11*s);
+      g.fillStyle(0x9b7049,1); g.fillRect(x-w/2+8*s,y-h/2-18*s,8*s,3*s);
+      g.lineStyle(1,0xe0bd7b,.55); g.lineBetween(x-w/2+2*s,y+h/2-3*s,x+w/2-2*s,y+h/2-3*s);
+      g.setDepth(y+24*s);
+    }
+
+    function drawTree(scene,x,y,variant) {
+      const g=scene.add.graphics();
+      const greens=[0x315d38,0x3d6b3c,0x496f42], light=[0x5b8449,0x668b4c,0x729052];
+      g.fillStyle(0x18271b,.38); g.fillEllipse(x,y+7,25,10);
+      g.fillStyle(0x68472e,1); g.fillRect(x-3,y-9,6,18);
+      g.fillStyle(greens[variant],1); g.fillEllipse(x,y-18,28,25);
+      g.fillStyle(light[variant],1); g.fillEllipse(x-4,y-22,17,14);
+      g.fillStyle(0x8aa35a,.65); g.fillEllipse(x+5,y-26,8,6);
+      g.setDepth(y+10);
+    }
+
+    function drawWell(scene,x,y) {
+      const g=scene.add.graphics();
+      g.fillStyle(0x18251b,.4); g.fillEllipse(x,y+9,27,10);
+      g.fillStyle(0x8a8a79,1); g.fillEllipse(x,y,24,14);
+      g.fillStyle(0x3c4d4b,1); g.fillEllipse(x,y-1,15,8);
+      g.fillStyle(0x4b3528,1); g.fillRect(x-11,y-17,3,18); g.fillRect(x+8,y-17,3,18);
+      g.fillStyle(0x8b5536,1); g.fillPoints([{x:x-15,y:y-16},{x:x,y:y-27},{x:x+15,y:y-16}],true);
+      g.setDepth(y+15);
+    }
+
+    function drawFence(scene,x,y,length) {
+      const g=scene.add.graphics();
+      g.lineStyle(3,0x62452d,1); g.lineBetween(x,y,x+length,y);
+      for(let i=0;i<=length;i+=12) {
+        g.fillStyle(0x9a7045,1); g.fillRect(x+i-2,y-8,4,13);
+        g.fillPoints([{x:x+i-3,y:y-8},{x:x+i,y:y-12},{x:x+i+3,y:y-8}],true);
+      }
+      g.setDepth(y+8);
+    }
+
+    function drawDetails(scene) {
+      for(let i=0;i<32;i++) {
+        const x=(i*61+31)%WORLD_WIDTH, y=(i*83+17)%WORLD_HEIGHT;
+        const g=scene.add.graphics();
+        g.fillStyle(i%3===0?0xe0c36e:0xd9d0a0,1);
+        g.fillCircle(x,y,1.5); g.fillStyle(0x477344,1); g.fillRect(x-1,y+2,2,3);
+        g.setDepth(y+3);
+      }
+      for(let i=0;i<12;i++) {
+        const x=(i*43+24)%WORLD_WIDTH, y=(i*59+60)%WORLD_HEIGHT;
+        const g=scene.add.graphics(); g.fillStyle(0x918d7a,1);
+        g.fillEllipse(x,y,7,4); g.fillStyle(0xb5ad91,.7); g.fillEllipse(x-1,y-1,3,1);
+        g.setDepth(y+2);
+      }
+    }
+
+    function createActor(scene,skin,shirt,legs) {
+      const c=scene.add.container(0,0);
+      const g=scene.add.graphics();
+      g.fillStyle(0x152018,.45); g.fillEllipse(0,8,15,6);
+      g.fillStyle(legs,1); g.fillRect(-5,1,4,7); g.fillRect(1,1,4,7);
+      g.fillStyle(shirt,1);
+      g.fillPoints([{x:-6,y:-5},{x:6,y:-5},{x:7,y:2},{x:4,y:5},{x:-4,y:5},{x:-7,y:2}],true);
+      g.fillStyle(0x2e2823,1); g.fillRect(-7,-5,3,7); g.fillRect(4,-5,3,7);
+      g.fillStyle(skin,1); g.fillEllipse(0,-9,11,12);
+      g.fillStyle(0x49372c,1); g.fillEllipse(0,-14,11,5);
+      g.fillStyle(0xf1d9a8,.8); g.fillRect(-2,-10,2,1);
+      c.add(g); c.setSize(14,22); c.setDepth(10);
+      return c;
+    }
+
+    function update(time, delta) {
+      if (!leader || !leader.body || !cursors) return;
+
+      if (gameState === "DIALOG") {
+        leader.body.setVelocity(0, 0);
+        dialogTimer += delta;
+        while (dialogTimer >= 24 && dialogIndex < dialogFullText.length) {
+          dialogTimer -= 24;
+          dialogIndex++;
+          dialogText.setText(dialogFullText.slice(0, dialogIndex));
+        }
+        if (Phaser.Input.Keyboard.JustDown(actionKey) || Phaser.Input.Keyboard.JustDown(enterKey)) {
+          if (dialogIndex < dialogFullText.length) {
+            dialogIndex = dialogFullText.length;
+            dialogText.setText(dialogFullText);
+          } else {
+            closeDialog();
+          }
+        }
+        return;
+      }
+
+      if (gameState === "BATTLE") {
+        handleBattle(this, delta);
+        return;
+      }
+
+      if (Phaser.Input.Keyboard.JustDown(timeKey)) {
+        worldClock.advanceHours(2);
+        syncNpcSchedules(false);
+        persistSaveState();
+      }
+      const previousHour=Math.floor(worldClock.minutes/60);
+      worldClock.update(delta,1.5);
+      if(Math.floor(worldClock.minutes/60)!==previousHour) syncNpcSchedules(false);
+      clockText.setText(worldClock.format());
+      updateNpcMovement(delta);
+      handleExploration(this);
+      handleEnemyPatrol();
+
+      // Detecção simples de proximidade: contato ou raio de percepção.
+      if (enemy && enemy.active &&
+          Phaser.Math.Distance.Between(leader.x, leader.y, enemy.x, enemy.y) < 58) {
+        startSeamlessBattle(this);
+      }
+    }
+
+    function handleExploration(scene) {
+      const speed = shiftKey.isDown ? 135 : 85;
+      let vx = 0, vy = 0;
+      if (cursors.left.isDown) vx = -1;
+      else if (cursors.right.isDown) vx = 1;
+      if (cursors.up.isDown) vy = -1;
+      else if (cursors.down.isDown) vy = 1;
+
+      const movement = new Phaser.Math.Vector2(vx, vy);
+      if (movement.lengthSq() > 0) {
+        movement.normalize().scale(speed);
+        facing = { x: Math.sign(vx), y: Math.sign(vy) };
+      }
+      leader.body.setVelocity(movement.x, movement.y);
+      leader.setDepth(leader.y + 20);
+
+      if (movement.lengthSq() > 0) {
+        history.unshift({ x: leader.x, y: leader.y });
+        if (history.length > 140) history.pop();
+      }
+      const delays = [18, 36];
+      party.forEach((member, index) => {
+        const p = history[delays[index]];
+        if (p) { member.setPosition(p.x, p.y); member.setDepth(member.y + 19); }
+      });
+
+      if (Phaser.Input.Keyboard.JustDown(actionKey) || Phaser.Input.Keyboard.JustDown(enterKey)) {
+        interact(scene);
+      }
+    }
+
+    function interact(scene) {
+      // Sensor direcional curto à frente do personagem.
+      const sx = leader.x + facing.x * 18;
+      const sy = leader.y + facing.y * 18;
+      const targets = [];
+      if (chest && chest.active) targets.push({ object: chest, type: "chest" });
+      npcs.forEach(npc => { if (npc.active) targets.push({ object: npc, type: "npc" }); });
+      let nearest = null, nearestDistance = 27;
+      targets.forEach(target => {
+        const d = Phaser.Math.Distance.Between(sx, sy, target.object.x, target.object.y);
+        if (d < nearestDistance) { nearest = target; nearestDistance = d; }
+      });
+      if (!nearest) return;
+
+      if (nearest.type === "chest") {
+        if (!chestOpened) {
+          chestOpened = true;
+          saveFlags.selo_achado = true;
+          chest.setFillStyle(0x76501f);
+          persistSaveState();
+          openDialog("Você abriu o baú e encontrou um selo antigo.");
+        } else {
+          openDialog("O baú está vazio.");
+        }
+      } else {
+        openDialog(resolveNpcDialogue(nearest.object));
+      }
+    }
+
+    function openDialog(message) {
+      gameState = "DIALOG";
+      dialogFullText = message;
+      dialogIndex = 0;
+      dialogTimer = 0;
+      dialogText.setText("");
+      dialogBox.setVisible(true);
+      dialogText.setVisible(true);
+    }
+
+    function closeDialog() {
+      dialogBox.setVisible(false);
+      dialogText.setVisible(false);
+      gameState = "EXPLORE";
+    }
+
+    function handleEnemyPatrol() {
+      if (!enemy || !enemy.active || !enemy.body) return;
+      enemy.body.setVelocityX(32 * enemy.patrolDir);
+      if (enemy.x > enemy.startX + 38) enemy.patrolDir = -1;
+      if (enemy.x < enemy.startX - 38) enemy.patrolDir = 1;
+      alertIcon.setPosition(enemy.x - 3, enemy.y - 22);
+    }
+
+    function startSeamlessBattle(scene) {
+      if (gameState !== "EXPLORE" || !enemy || !enemy.active) return;
+      gameState = "BATTLE";
+      leader.body.setVelocity(0, 0);
+      enemy.body.setVelocity(0, 0);
+      alertIcon.setPosition(enemy.x - 3, enemy.y - 23).setVisible(true);
+      scene.tweens.add({
+        targets: alertIcon, y: alertIcon.y - 7, duration: 180,
+        yoyo: true, repeat: 1
+      });
+
+      // Formação compacta; a câmera permanece no mesmo mapa.
+      leader.setPosition(enemy.x - 34, enemy.y + 2);
+      party[0].setPosition(enemy.x - 43, enemy.y - 19);
+      party[1].setPosition(enemy.x - 43, enemy.y + 22);
+      atbValue = 0;
+      enemyHP = 30;
+      battleUI.setVisible(true);
+      battleLabel.setVisible(true);
+      atbBar.setVisible(true);
+      history.length = 0;
+      for (let i=0;i<48;i++) history.push({x:leader.x-i*.35,y:leader.y});
+    }
+
+    function handleBattle(scene, delta) {
+      leader.body.setVelocity(0, 0);
+      atbValue = Math.min(100, atbValue + delta * 0.035);
+      atbBar.width = Math.max(1, (atbValue / 100) * 120);
+      atbBar.setFillStyle(atbValue >= 100 ? 0xffd166 : 0x06d6a0);
+      if (atbValue >= 100 && (Phaser.Input.Keyboard.JustDown(actionKey) || Phaser.Input.Keyboard.JustDown(enterKey))) {
+        atbValue = 0;
+        enemyHP -= 15;
+        scene.tweens.add({
+          targets: enemy, alpha: 0.25, duration: 70, yoyo: true, repeat: 2,
+          onComplete: () => { if (enemy && enemy.active) enemy.setAlpha(1); }
+        });
+        if (enemyHP <= 0) {
+          enemy.destroy();
+          alertIcon.setVisible(false);
+          battleUI.setVisible(false);
+          battleLabel.setVisible(false);
+          atbBar.setVisible(false);
+          saveFlags.patrulha_derrotada = true;
+          persistSaveState();
+          openDialog("Vitória! A criatura foi derrotada. Recompensas de teste: 12 EXP e 25 moedas.");
+        }
+      }
+    }
+  </script>
+</body>
+</html>
