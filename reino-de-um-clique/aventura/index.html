@@ -38,7 +38,8 @@ canvas{display:block;width:100%;height:100%;image-rendering:auto}
 </div></div>
 <script>
 (()=>{
-const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');\nconst villageArt=new Image();villageArt.src='assets/valedouro-scene.svg';
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
+const villageArt=new Image();villageArt.src='assets/valedouro-scene.svg';
 let W=0,H=0,scale=1,zone='village',keys={},last=0,toastTimer=0;
 const player={x:480,y:410,hp:100,max:100,speed:190,face:1,attack:0,dodge:0,invuln:0};
 const npc={x:770,y:350,name:'Mara, a estalajadeira'};
