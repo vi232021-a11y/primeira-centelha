@@ -244,16 +244,14 @@ function drawKingdom(){
   rect(87,y,82,2,'#674a35');
   for(let x=91;x<168;x+=13)rect(x,y+2,4,5,'#d2a64c');
  }
- // Clareiras orgânicas: pequenas variações de cor quebram a aparência de um tapete uniforme.
- const clearings=[
-  [18,78,88,35],[112,32,75,28],[186,16,104,25],[286,84,72,27],
-  [18,176,82,28],[118,207,72,20],[190,238,116,24],[300,204,74,25]
- ];
- clearings.forEach(([x,y,w,h],i)=>{
-  g.fillStyle=i%2?'#5d914d55':'#78a65a38';
-  g.beginPath();g.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);g.fill();
-  g.strokeStyle='#477b4338';g.lineWidth=2;g.stroke();
- });
+ // Pequenas variações de relva em manchas irregulares, sem contornos ovais artificiais.
+ for(let i=0;i<42;i++){
+  const x=12+rnd()*365,y=12+rnd()*245;
+  if((x>115&&x<390&&y>95&&y<245)||(x>400))continue;
+  const shade=i%3===0?'#79a85c':i%3===1?'#65964f':'#4d8045';
+  rect(x,y,3+(i%3)*2,2,shade);
+  if(i%4===0)rect(x+3,y-2,2,2,'#8dbb68');
+ }
  // Rio na borda oriental, deixando a vila livre para edifícios e circulação.
  const river=p=>{p.moveTo(444,-18);p.bezierCurveTo(415,35,463,76,432,119);p.bezierCurveTo(407,155,449,188,421,224);p.bezierCurveTo(410,243,414,260,397,286)};
  path(river);g.strokeStyle='#426f48';g.lineWidth=67;g.lineCap='round';g.stroke();
@@ -269,9 +267,6 @@ function drawKingdom(){
  [[421,24],[429,52],[423,83],[411,116],[420,151],[414,187],[400,224],[396,250]].forEach(([x,y],i)=>{
   rect(x,y,5+(i%2)*2,3,'#b7a77a');rect(x+1,y-2,3,2,'#d8c99a');
   if(i%2===0){rect(x+8,y-5,2,8,'#477a43');rect(x+11,y-7,2,6,'#8cae58')}
- });
- [[454,42],[451,98],[444,170],[430,236]].forEach(([x,y])=>{
-  rect(x,y,2,5,'#9fc36c');rect(x+3,y-2,2,6,'#6e9d50');
  });
  // Estradas em ramificações suaves, convergindo para uma praça central.
  g.lineCap='round';g.lineJoin='round';
@@ -289,11 +284,17 @@ function drawKingdom(){
  road(p=>{p.moveTo(235,103);p.bezierCurveTo(205,82,177,72,151,70)},5);
  // Ponte na passagem oriental, alinhado com a estrada do mercado.
  asset(3,2,386,145,58,43);
- // Árvores em pequenos bosques de borda, preservando o espaço habitado.
- sprite(0,0,-8,4,51,59);sprite(1,0,45,2,43,54);sprite(0,0,92,12,43,51);
- sprite(1,0,14,204,43,54);sprite(0,0,29,222,45,52);
- sprite(1,0,325,4,43,53);sprite(0,0,367,7,43,52);
- sprite(0,0,348,214,46,54);sprite(1,0,286,220,42,49);
+ // Bosques com sobreposição de copas em escalas variadas; árvores menores formam a borda.
+ // Noroeste: mata mais densa, sem invadir a área do moinho.
+ sprite(0,0,-13,-5,58,66);sprite(1,0,34,-2,43,57);sprite(0,0,72,8,48,57);
+ sprite(1,0,8,47,34,43);sprite(0,0,55,53,31,39);
+ // Norte e nordeste: árvores de fundo em grupos assimétricos.
+ sprite(1,0,145,-8,35,47);sprite(0,0,177,-4,42,51);
+ sprite(1,0,307,5,35,46);sprite(0,0,341,-4,48,58);sprite(1,0,382,23,31,41);
+ // Sudoeste: bosque de apoio à área agrícola.
+ sprite(0,0,-3,195,48,58);sprite(1,0,31,207,39,49);sprite(0,0,62,218,34,43);
+ // Sudeste: vegetação junto à margem, mantendo livre a passagem da ponte.
+ sprite(0,0,352,205,45,55);sprite(1,0,320,220,36,45);sprite(0,0,389,231,32,40);
  // Os elementos habitados serão desenhados em ordem de profundidade (linha dos pés).
  // Isso permite que moradores passem atrás de fachadas e à frente de objetos mais distantes.
  // Horta cercada junto ao campo e pequenos detalhes de vida rural.
