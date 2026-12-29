@@ -88,9 +88,9 @@
       // Objetos e habitantes interativos da vila.
       chest = this.add.rectangle(190, 285, 15, 12, 0xd49b27).setStrokeStyle(2, 0x5a351b);
       chest.setDepth(296);
-      drawNPC(this, 232, 204, 0xd2a65c, 0x6b3941, "mercador", "As mercadorias chegaram hoje. Dê uma olhada!");
-      drawNPC(this, 300, 250, 0xb9c5bd, 0x405d77, "moradora", "A estrada ao leste anda perigosa. Vi criaturas rondando por lá.");
-      drawNPC(this, 350, 205, 0xd6b18a, 0x54734a, "guarda", "Estou de vigia. Se encontrar monstros, mantenha distância.");
+      drawNPC(this, 232, 204, 0xd2a65c, 0x6b3941, "mercador", "As mercadorias chegaram hoje. Dê uma olhada!", [[232,204],[248,204],[248,214],[232,214]], 19);
+      drawNPC(this, 300, 250, 0xb9c5bd, 0x405d77, "moradora", "A estrada ao leste anda perigosa. Vi criaturas rondando por lá.", [[300,250],[316,250],[316,260],[300,260]], 16);
+      drawNPC(this, 350, 205, 0xd6b18a, 0x54734a, "guarda", "Estou de vigia. Se encontrar monstros, mantenha distância.", [[350,205],[366,205],[366,218],[350,218]], 23);
 
       // Criatura patrulhando a trilha oriental.
       enemy = this.add.rectangle(430, 245, 14, 18, 0x5d9c55).setStrokeStyle(2, 0x263c25);
@@ -123,6 +123,9 @@
         solidBodies.forEach(obstacle => this.physics.add.collider(npc, obstacle));
         this.physics.add.collider(leader, npc);
       });
+      for (let i=0;i<npcs.length;i++) {
+        for (let j=i+1;j<npcs.length;j++) this.physics.add.collider(npcs[i],npcs[j]);
+      }
       this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
       this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
       this.cameras.main.startFollow(leader, true, 0.12, 0.12);
@@ -295,18 +298,26 @@
       return c;
     }
 
-    function drawNPC(scene,x,y,skin,shirt,kind,message) {
+    function drawNPC(scene,x,y,skin,shirt,kind,message,route,speed) {
       const actor=createActor(scene,skin,shirt,0x40352e);
       actor.setPosition(x,y); actor.setDepth(y+10);
       actor.npcKind = kind;
       actor.dialogue = message;
       const label=scene.add.text(x,y-29,kind,{fontFamily:"Arial",fontSize:"7px",color:"#f3e7c7",backgroundColor:"#26382c",padding:{x:3,y:2}});
       label.setOrigin(.5); label.setDepth(y+11);
+      actor.nameLabel = label;
+      actor.route = route || [[x,y]];
+      actor.routeIndex = 1;
+      actor.walkSpeed = speed || 18;
+      actor.pauseTimer = 700 + npcs.length * 450;
+      actor.waitAtPoint = 650 + npcs.length * 350;
       scene.physics.add.existing(actor);
       actor.body.setCollideWorldBounds(true);
       actor.body.setSize(10,10);
       actor.body.setOffset(-5,1);
       actor.body.setImmovable(true);
+      actor.body.setPushable(false);
+      actor.body.setBounce(0,0);
       npcs.push(actor);
       return actor;
     }
@@ -338,6 +349,7 @@
         return;
       }
 
+      updateNPCs(delta);
       handleExploration(this);
       handleEnemyPatrol();
 
@@ -346,6 +358,35 @@
           Phaser.Math.Distance.Between(leader.x, leader.y, enemy.x, enemy.y) < 58) {
         startSeamlessBattle(this);
       }
+    }
+
+    function updateNPCs(delta) {
+      npcs.forEach(npc => {
+        if (!npc.active || !npc.body) return;
+        npc.nameLabel.setPosition(npc.x, npc.y - 29);
+        npc.nameLabel.setDepth(npc.y + 11);
+        npc.setDepth(npc.y + 10);
+        if (gameState !== "EXPLORE") { npc.body.setVelocity(0,0); return; }
+        if (npc.pauseTimer > 0) {
+          npc.pauseTimer = Math.max(0, npc.pauseTimer - delta);
+          npc.body.setVelocity(0,0);
+          return;
+        }
+        const point = npc.route[npc.routeIndex];
+        const dx = point[0] - npc.x;
+        const dy = point[1] - npc.y;
+        const distance = Math.hypot(dx,dy);
+        if (distance < 3) {
+          npc.body.setVelocity(0,0);
+          npc.routeIndex = (npc.routeIndex + 1) % npc.route.length;
+          npc.pauseTimer = npc.waitAtPoint;
+          return;
+        }
+        const vx = (dx / distance) * npc.walkSpeed;
+        const vy = (dy / distance) * npc.walkSpeed;
+        npc.body.setVelocity(vx,vy);
+        npc.scaleX = vx < -1 ? -1 : 1;
+      });
     }
 
     function handleExploration(scene) {
