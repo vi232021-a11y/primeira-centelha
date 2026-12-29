@@ -324,6 +324,7 @@
 
     function update(time, delta) {
       if (!leader || !leader.body || !cursors) return;
+      updateNPCs(delta);
 
       if (gameState === "DIALOG") {
         leader.body.setVelocity(0, 0);
@@ -349,7 +350,6 @@
         return;
       }
 
-      updateNPCs(delta);
       handleExploration(this);
       handleEnemyPatrol();
 
