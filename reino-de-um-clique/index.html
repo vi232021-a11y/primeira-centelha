@@ -33,7 +33,13 @@
     const WORLD_WIDTH = 512;
     const WORLD_HEIGHT = 448;
     const history = [];
-    let leader, party = [], cursors, shiftKey;
+    let leader, party = [], cursors, shiftKey, actionKey, enterKey;
+    let facing = { x: 0, y: 1 };
+    let gameState = "EXPLORE";
+    let chest, chestOpened = false, enemy, alertIcon;
+    let npcs = [];
+    let dialogBox, dialogText, dialogFullText = "", dialogIndex = 0, dialogTimer = 0;
+    let battleUI, atbBar, atbValue = 0, enemyHP = 30, battleLabel;
 
     const config = {
       type: Phaser.AUTO, parent: "game", width: 256, height: 224,
@@ -66,9 +72,25 @@
       treeSpots.forEach(([x,y],i) => drawTree(this,x,y,i%3));
 
       drawDetails(this);
-      drawNPC(this, 232, 204, 0xd2a65c, 0x6b3941, "mercador");
-      drawNPC(this, 300, 250, 0xb9c5bd, 0x405d77, "moradora");
-      drawNPC(this, 350, 205, 0xd6b18a, 0x54734a, "guarda");
+
+      // Objetos e habitantes interativos da vila.
+      chest = this.add.rectangle(190, 285, 15, 12, 0xd49b27).setStrokeStyle(2, 0x5a351b);
+      chest.setDepth(296);
+      drawNPC(this, 232, 204, 0xd2a65c, 0x6b3941, "mercador", "As mercadorias chegaram hoje. Dê uma olhada!");
+      drawNPC(this, 300, 250, 0xb9c5bd, 0x405d77, "moradora", "A estrada ao leste anda perigosa. Vi criaturas rondando por lá.");
+      drawNPC(this, 350, 205, 0xd6b18a, 0x54734a, "guarda", "Estou de vigia. Se encontrar monstros, mantenha distância.");
+
+      // Criatura patrulhando a trilha oriental.
+      enemy = this.add.rectangle(430, 245, 14, 18, 0x5d9c55).setStrokeStyle(2, 0x263c25);
+      enemy.setDepth(265);
+      this.physics.add.existing(enemy);
+      enemy.body.setCollideWorldBounds(true);
+      enemy.patrolDir = -1;
+      enemy.startX = 430;
+      alertIcon = this.add.text(0, 0, "!", {
+        fontFamily: "monospace", fontSize: "13px", color: "#ffea00",
+        backgroundColor: "#172016", padding: { x: 2, y: 0 }
+      }).setVisible(false).setDepth(999);
 
       leader = createActor(this, 0xffd18b, 0x416a8a, 0x293a4a);
       leader.setPosition(248, 246);
@@ -86,6 +108,25 @@
       this.cameras.main.startFollow(leader, true, 0.12, 0.12);
       cursors = this.input.keyboard.createCursorKeys();
       shiftKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
+      actionKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
+      enterKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
+
+      // Interface de diálogo e combate fixa na tela.
+      dialogBox = this.add.rectangle(128, 190, 240, 48, 0x102a6b, 0.97)
+        .setStrokeStyle(2, 0xffffff).setScrollFactor(0).setDepth(2000).setVisible(false);
+      dialogText = this.add.text(16, 172, "", {
+        fontFamily: "monospace", fontSize: "9px", color: "#ffffff",
+        wordWrap: { width: 224 }, lineSpacing: 2
+      }).setScrollFactor(0).setDepth(2001).setVisible(false);
+
+      battleUI = this.add.rectangle(128, 200, 244, 36, 0x0b193d, 0.97)
+        .setStrokeStyle(2, 0xffffff).setScrollFactor(0).setDepth(1900).setVisible(false);
+      battleLabel = this.add.text(12, 184, "GRUPO  ATB", {
+        fontFamily: "monospace", fontSize: "9px", color: "#ffd166"
+      }).setScrollFactor(0).setDepth(1901).setVisible(false);
+      atbBar = this.add.rectangle(91, 197, 1, 7, 0x06d6a0)
+        .setOrigin(0, 0.5).setScrollFactor(0).setDepth(1901).setVisible(false);
+
       for (let i=0;i<48;i++) history.push({x:leader.x-i*.35,y:leader.y});
     }
 
@@ -226,32 +267,181 @@
       return c;
     }
 
-    function drawNPC(scene,x,y,skin,shirt,kind) {
+    function drawNPC(scene,x,y,skin,shirt,kind,message) {
       const actor=createActor(scene,skin,shirt,0x40352e);
       actor.setPosition(x,y); actor.setDepth(y+10);
+      actor.npcKind = kind;
+      actor.dialogue = message;
       const label=scene.add.text(x,y-29,kind,{fontFamily:"Arial",fontSize:"7px",color:"#f3e7c7",backgroundColor:"#26382c",padding:{x:3,y:2}});
       label.setOrigin(.5); label.setDepth(y+11);
+      npcs.push(actor);
+      return actor;
     }
 
-    function update() {
+    function update(time, delta) {
       if (!leader || !leader.body || !cursors) return;
-      const speed=shiftKey.isDown?135:85;
-      let vx=0,vy=0;
-      if(cursors.left.isDown) vx=-1; else if(cursors.right.isDown) vx=1;
-      if(cursors.up.isDown) vy=-1; else if(cursors.down.isDown) vy=1;
-      const movement=new Phaser.Math.Vector2(vx,vy);
-      if(movement.lengthSq()>0) movement.normalize().scale(speed);
-      leader.body.setVelocity(movement.x,movement.y);
-      leader.setDepth(leader.y+20);
-      if(movement.lengthSq()>0) {
-        history.unshift({x:leader.x,y:leader.y});
-        if(history.length>140) history.pop();
+
+      if (gameState === "DIALOG") {
+        leader.body.setVelocity(0, 0);
+        dialogTimer += delta;
+        while (dialogTimer >= 24 && dialogIndex < dialogFullText.length) {
+          dialogTimer -= 24;
+          dialogIndex++;
+          dialogText.setText(dialogFullText.slice(0, dialogIndex));
+        }
+        if (Phaser.Input.Keyboard.JustDown(actionKey) || Phaser.Input.Keyboard.JustDown(enterKey)) {
+          if (dialogIndex < dialogFullText.length) {
+            dialogIndex = dialogFullText.length;
+            dialogText.setText(dialogFullText);
+          } else {
+            closeDialog();
+          }
+        }
+        return;
       }
-      const delays=[18,36];
-      party.forEach((member,index)=>{
-        const p=history[delays[index]];
-        if(p) { member.setPosition(p.x,p.y); member.setDepth(member.y+19); }
+
+      if (gameState === "BATTLE") {
+        handleBattle(this, delta);
+        return;
+      }
+
+      handleExploration(this);
+      handleEnemyPatrol();
+
+      // Detecção simples de proximidade: contato ou raio de percepção.
+      if (enemy && enemy.active &&
+          Phaser.Math.Distance.Between(leader.x, leader.y, enemy.x, enemy.y) < 25) {
+        startSeamlessBattle(this);
+      }
+    }
+
+    function handleExploration(scene) {
+      const speed = shiftKey.isDown ? 135 : 85;
+      let vx = 0, vy = 0;
+      if (cursors.left.isDown) vx = -1;
+      else if (cursors.right.isDown) vx = 1;
+      if (cursors.up.isDown) vy = -1;
+      else if (cursors.down.isDown) vy = 1;
+
+      const movement = new Phaser.Math.Vector2(vx, vy);
+      if (movement.lengthSq() > 0) {
+        movement.normalize().scale(speed);
+        facing = { x: Math.sign(vx), y: Math.sign(vy) };
+      }
+      leader.body.setVelocity(movement.x, movement.y);
+      leader.setDepth(leader.y + 20);
+
+      if (movement.lengthSq() > 0) {
+        history.unshift({ x: leader.x, y: leader.y });
+        if (history.length > 140) history.pop();
+      }
+      const delays = [18, 36];
+      party.forEach((member, index) => {
+        const p = history[delays[index]];
+        if (p) { member.setPosition(p.x, p.y); member.setDepth(member.y + 19); }
       });
+
+      if (Phaser.Input.Keyboard.JustDown(actionKey) || Phaser.Input.Keyboard.JustDown(enterKey)) {
+        interact(scene);
+      }
+    }
+
+    function interact(scene) {
+      // Sensor direcional curto à frente do personagem.
+      const sx = leader.x + facing.x * 18;
+      const sy = leader.y + facing.y * 18;
+      const targets = [];
+      if (chest && chest.active) targets.push({ object: chest, type: "chest" });
+      npcs.forEach(npc => { if (npc.active) targets.push({ object: npc, type: "npc" }); });
+      let nearest = null, nearestDistance = 27;
+      targets.forEach(target => {
+        const d = Phaser.Math.Distance.Between(sx, sy, target.object.x, target.object.y);
+        if (d < nearestDistance) { nearest = target; nearestDistance = d; }
+      });
+      if (!nearest) return;
+
+      if (nearest.type === "chest") {
+        if (!chestOpened) {
+          chestOpened = true;
+          chest.setFillStyle(0x76501f);
+          openDialog("Você abriu o baú e encontrou uma poção. (Item de teste)");
+        } else {
+          openDialog("O baú está vazio.");
+        }
+      } else {
+        openDialog(nearest.object.dialogue);
+      }
+    }
+
+    function openDialog(message) {
+      gameState = "DIALOG";
+      dialogFullText = message;
+      dialogIndex = 0;
+      dialogTimer = 0;
+      dialogText.setText("");
+      dialogBox.setVisible(true);
+      dialogText.setVisible(true);
+    }
+
+    function closeDialog() {
+      dialogBox.setVisible(false);
+      dialogText.setVisible(false);
+      gameState = "EXPLORE";
+    }
+
+    function handleEnemyPatrol() {
+      if (!enemy || !enemy.active || !enemy.body) return;
+      enemy.body.setVelocityX(32 * enemy.patrolDir);
+      if (enemy.x > enemy.startX + 38) enemy.patrolDir = -1;
+      if (enemy.x < enemy.startX - 38) enemy.patrolDir = 1;
+      alertIcon.setPosition(enemy.x - 3, enemy.y - 22);
+    }
+
+    function startSeamlessBattle(scene) {
+      if (gameState !== "EXPLORE" || !enemy || !enemy.active) return;
+      gameState = "BATTLE";
+      leader.body.setVelocity(0, 0);
+      enemy.body.setVelocity(0, 0);
+      alertIcon.setPosition(enemy.x - 3, enemy.y - 23).setVisible(true);
+      scene.tweens.add({
+        targets: alertIcon, y: alertIcon.y - 7, duration: 180,
+        yoyo: true, repeat: 1
+      });
+
+      // Formação compacta; a câmera permanece no mesmo mapa.
+      leader.setPosition(enemy.x - 34, enemy.y + 2);
+      party[0].setPosition(enemy.x - 43, enemy.y - 19);
+      party[1].setPosition(enemy.x - 43, enemy.y + 22);
+      atbValue = 0;
+      enemyHP = 30;
+      battleUI.setVisible(true);
+      battleLabel.setVisible(true);
+      atbBar.setVisible(true);
+      history.length = 0;
+      for (let i=0;i<48;i++) history.push({x:leader.x-i*.35,y:leader.y});
+    }
+
+    function handleBattle(scene, delta) {
+      leader.body.setVelocity(0, 0);
+      atbValue = Math.min(100, atbValue + delta * 0.035);
+      atbBar.width = Math.max(1, (atbValue / 100) * 120);
+      atbBar.setFillStyle(atbValue >= 100 ? 0xffd166 : 0x06d6a0);
+      if (atbValue >= 100 && (Phaser.Input.Keyboard.JustDown(actionKey) || Phaser.Input.Keyboard.JustDown(enterKey))) {
+        atbValue = 0;
+        enemyHP -= 15;
+        scene.tweens.add({
+          targets: enemy, alpha: 0.25, duration: 70, yoyo: true, repeat: 2,
+          onComplete: () => { if (enemy && enemy.active) enemy.setAlpha(1); }
+        });
+        if (enemyHP <= 0) {
+          enemy.destroy();
+          alertIcon.setVisible(false);
+          battleUI.setVisible(false);
+          battleLabel.setVisible(false);
+          atbBar.setVisible(false);
+          openDialog("Vitória! A criatura foi derrotada. Recompensas de teste: 12 EXP e 25 moedas.");
+        }
+      }
     }
   </script>
 </body>
