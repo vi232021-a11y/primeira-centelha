@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Reino de um Clique — Aventura</title>
+<style>
+:root{--gold:#e4bd72;--ink:#17201d;--panel:#202b28;--cream:#f4e8cb}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101815;color:var(--cream);font-family:Georgia,serif}
+#game{position:relative;width:100%;height:100%;background:#18231d}
+canvas{display:block;width:100%;height:100%;image-rendering:auto}
+.hud{position:absolute;inset:0;pointer-events:none}
+.brand{position:absolute;top:18px;left:20px;padding:10px 15px;background:#17231ddd;border:1px solid #c6a36588;border-radius:8px;box-shadow:0 4px 18px #0005}
+.brand b{display:block;color:#f1d59b;font-size:18px;letter-spacing:1px}.brand small{color:#c8c0a7;font:11px Arial;letter-spacing:2px;text-transform:uppercase}
+.status{position:absolute;top:18px;right:20px;width:210px;padding:12px;background:#17231ddd;border:1px solid #c6a36588;border-radius:8px}
+.status .name{font-size:14px;color:#f0d59e;margin-bottom:8px}.bar{height:9px;background:#493c34;border-radius:8px;overflow:hidden;margin:5px 0 8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#9f3430,#d86a4c);width:100%}
+.status small{font:11px Arial;color:#d4c7a8}
+.help{position:absolute;left:20px;bottom:18px;background:#17231dcc;border:1px solid #c6a36566;padding:9px 12px;border-radius:7px;font:12px Arial;color:#e6ddc6}
+.actions{position:absolute;right:20px;bottom:18px;display:flex;gap:8px;pointer-events:auto}
+.ui-btn{background:#26332d;border:1px solid #b99b63;color:#f4e8cb;border-radius:7px;padding:10px 13px;font:13px Georgia;cursor:pointer;box-shadow:0 3px 0 #101814}
+.ui-btn:hover{background:#3b493b}.modal{display:none;position:absolute;inset:0;background:#080e0bcc;align-items:center;justify-content:center;pointer-events:auto}
+.modal.open{display:flex}.paper{width:min(440px,calc(100% - 32px));padding:23px;background:linear-gradient(145deg,#303b32,#1b2723);border:1px solid #c5a66a;border-radius:10px;box-shadow:0 15px 50px #0009}
+.paper h2{margin:0 0 12px;color:#f0d39b;font-size:23px}.paper p{font:15px/1.55 Georgia;color:#e5ddc8}.paper .close{float:right}
+.toast{position:absolute;top:92px;left:50%;transform:translateX(-50%);background:#17231eeF;border:1px solid #c4a46a;border-radius:7px;padding:10px 16px;font:13px Arial;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.touch{display:none;position:absolute;left:16px;bottom:78px;pointer-events:auto;gap:5px}
+.touch button{width:43px;height:43px;background:#1d2b27cc;border:1px solid #c5a66a;border-radius:8px;color:white;font-size:18px}
+@media(max-width:700px){.brand{top:8px;left:8px;padding:7px 10px}.brand b{font-size:14px}.brand small{font-size:9px}.status{top:8px;right:8px;width:150px;padding:8px}.status .name{font-size:12px}.help{display:none}.actions{right:8px;bottom:10px;gap:5px}.ui-btn{padding:9px;font-size:11px}.touch{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,43px)}.touch button:nth-child(1){grid-column:2}.touch button:nth-child(2){grid-column:1;grid-row:2}.touch button:nth-child(3){grid-column:2;grid-row:2}.touch button:nth-child(4){grid-column:3;grid-row:2}}
+</style></head>
+<body><div id="game"><canvas id="world"></canvas>
+<div class="hud">
+ <div class="brand"><b>REINO DE UM CLIQUE</b><small>Crônicas de Valedouro</small></div>
+ <div class="status"><div class="name" id="playerName">Aventureiro desconhecido · Nv. 1</div><small>VITALIDADE</small><div class="bar"><i id="hpbar"></i></div><small id="hptext">100 / 100</small></div>
+ <div class="help">WASD / Setas: mover &nbsp; E: conversar &nbsp; Espaço: esquivar &nbsp; Clique: atacar</div>
+ <div class="actions"><button class="ui-btn" id="questBtn">Missões [J]</button><button class="ui-btn" id="bagBtn">Mochila [I]</button></div>
+ <div class="touch"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div>
+ <div class="toast" id="toast"></div>
+ <div class="modal" id="modal"><div class="paper"><button class="ui-btn close" id="close">Fechar</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
+</div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
+let W=0,H=0,scale=1,zone='village',keys={},last=0,toastTimer=0;
+const player={x:480,y:410,hp:100,max:100,speed:190,face:1,attack:0,dodge:0,invuln:0};
+const npc={x:535,y:322,name:'Mara, a estalajadeira'};
+const wolf={x:1040,y:360,hp:45,max:45,alive:true,hit:0,aggro:false};
+let quest=0,herbs=0,coins=0,dialogue=false;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=canvas.clientWidth;H=canvas.clientHeight;canvas.width=Math.floor(W*d);canvas.height=Math.floor(H*d);ctx.setTransform(d,0,0,d,0,0);scale=d}
+addEventListener('resize',resize);resize();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+function poly(points,color,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+function line(points,color,width=2){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke()}
+function tree(x,y,s=1){ellipse(x,y+7*s,25*s,9*s,'#1d392b');poly([[x-5*s,y-8*s],[x+5*s,y-8*s],[x+7*s,y+12*s],[x-7*s,y+12*s]],'#68472e');ellipse(x,y-17*s,21*s,24*s,'#28553a');ellipse(x-11*s,y-12*s,13*s,17*s,'#39734a');ellipse(x+11*s,y-10*s,13*s,16*s,'#326643');ellipse(x-5*s,y-27*s,11*s,10*s,'#548454')}
+function bush(x,y,s=1){ellipse(x,y,17*s,9*s,'#244a32');ellipse(x-9*s,y-5*s,10*s,9*s,'#3d7547');ellipse(x+5*s,y-6*s,11*s,10*s,'#326540')}
+function house(x,y,s=1,kind='home'){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ellipse(0,7,62,17,'#25412f');poly([[-45,-63],[42,-63],[48,0],[-48,0]],'#b58a5b','#694b35');poly([[-57,-62],[0,-111],[59,-62],[46,-51],[0,-91],[-44,-51]],kind==='tavern'?'#75443a':'#6e463b','#3d3029');poly([[-48,-62],[0,-91],[0,-80],[-42,-52]],'#98604a');poly([[0,-91],[52,-62],[43,-52],[0,-80]],'#563a35');rounded(-12,-43,25,43,3,'#503629','#2d2923');rounded(-37,-45,17,17,2,'#9ac0bd','#604631');rounded(20,-45,17,17,2,'#9ac0bd','#604631');line([[-37,-37],[-20,-37]],'#e5c58a',2);line([[28,-45],[28,-28]],'#e5c58a',2);if(kind==='tavern'){rounded(-13,-106,26,13,3,'#3a2925','#b68b55');ctx.fillStyle='#f1d9a4';ctx.font='bold 9px Georgia';ctx.textAlign='center';ctx.fillText('JARRO',0,-97)}ctx.restore()}
+function fountain(x,y){ellipse(x,y+13,39,13,'#284633');ellipse(x,y,32,12,'#9c9d87');ellipse(x,y-4,25,9,'#647d79');ellipse(x,y-8,18,6,'#8db4b0');line([[x,y-8],[x,y-25]],'#b7d5cb',3);ellipse(x,y-27,5,3,'#c3ddd1')}
+function drawGround(cam){ctx.fillStyle=zone==='village'?'#78945b':'#426d49';ctx.fillRect(0,0,W,H);let ox=-((cam*0.35)%90);for(let y=15;y<H+80;y+=72){for(let x=ox;x<W+90;x+=90){ellipse(x+((y/72|0)%2)*35,y,2,1,'#a4b87a');ellipse(x+18,y+22,1.5,1,'#c1bd7c')}}}
+function drawWorld(){const cam=clamp(player.x-W/2,0,zone==='village'?600:900);drawGround(cam);ctx.save();ctx.translate(-cam,0);
+if(zone==='village'){
+// distant wooded ridge
+for(let x=-30;x<1500;x+=65){ellipse(x,85,48,27,'#4d7049');ellipse(x+18,74,30,26,'#5c8050')}
+ // river and banks
+poly([[680,0],[820,0],[790,160],[850,270],[790,410],[850,600],[700,600],[735,430],[675,300],[720,150]],'#8a9b68');
+poly([[705,0],[777,0],[748,158],[806,268],[750,410],[805,600],[724,600],[765,423],[706,301],[752,151]],'#4f8990');
+line([[740,0],[715,145],[770,285],[725,430],[770,600]],'#b4d0bd',3);
+ // path
+poly([[0,450],[0,390],[220,350],[390,310],[570,350],[700,420],[700,480],[530,405],[370,370],[180,410]],'#b79b70');
+poly([[0,455],[180,415],[370,378],[520,413],[700,480],[700,492],[515,426],[370,392],[180,430],[0,470]],'#d0b78a');
+house(270,300,1.05,'tavern');house(115,210,.78);house(480,225,.78,'home');house(560,495,.7,'home');
+fountain(420,385);
+for(let i=0;i<10;i++){tree(30+i*90,100+(i%3)*24,.8+(i%2)*.18)}
+for(let i=0;i<7;i++){tree(30+i*93,545+(i%2)*20,.7)}
+for(let i=0;i<9;i++){bush(65+i*72,280+(i%3)*24,.8)}
+// bridge
+poly([[704,277],[801,277],[797,306],[699,306]],'#75573b','#3f392d');for(let x=705;x<800;x+=15)line([[x,278],[x-3,304]],'#c29b65',3);line([[698,276],[802,276]],'#dfc18b',4);
+}else{
+// forest scene
+for(let x=-20;x<1800;x+=75){tree(x,90+(x%4)*9,1.1);tree(x+38,530,1)}
+poly([[0,380],[240,320],[460,360],[700,290],[1000,350],[1200,400],[1200,470],[900,415],[680,360],[450,430],[220,390],[0,455]],'#b39a69');
+for(let i=0;i<22;i++)bush(50+i*51,170+(i%4)*78,.9);
+for(let i=0;i<9;i++){ellipse(160+i*115,250+(i%3)*30,5,3,'#d5c77c')}
+}
+ctx.restore();
+ // objects and characters depth rendered in screen coords
+const objects=zone==='village'?[{x:270,y:300,draw:()=>house(270,300,1.05,'tavern')},{x:115,y:210,draw:()=>house(115,210,.78)},{x:480,y:225,draw:()=>house(480,225,.78)},{x:420,y:385,draw:()=>fountain(420,385)}]:[];
+// characters are drawn after static world, with camera offset
+const px=player.x-cam;
+if(zone==='village'){drawNPC(npc.x-cam,npc.y);if(player.y>265){}}
+if(zone==='forest'&&wolf.alive)drawWolf(wolf.x-cam,wolf.y);
+drawPlayer(px,player.y);
+if(zone==='village'){ctx.save();ctx.translate(-cam,0);house(270,300,1.05,'tavern');house(115,210,.78);house(480,225,.78);house(560,495,.7);fountain(420,385);ctx.restore();drawNPC(npc.x-cam,npc.y);drawPlayer(px,player.y)}
+if(zone==='forest'&&wolf.alive){drawWolf(wolf.x-cam,wolf.y);drawPlayer(px,player.y)}
+// region marker
+ctx.fillStyle='#f3dfb5';ctx.font='bold 14px Georgia';ctx.textAlign='center';ctx.fillText(zone==='village'?'VILA DE VALEDOURO':'BOSQUE DE ELDORA',W/2,H-24);
+}
+function drawPlayer(x,y){ellipse(x,y+5,14,6,'#1d3025');ellipse(x,y-13,11,15,'#385e77');poly([[x-12,y-19],[x,y-32],[x+12,y-19],[x+9,y-7],[x-9,y-7]],'#6d8a9a');ellipse(x,y-35,8,8,'#d8ad83');poly([[x-9,y-41],[x,y-49],[x+10,y-41],[x+8,y-36],[x-8,y-36]],'#493b31');line([[x+7,y-16],[x+18*player.face,y-4]],'#c8c2ae',3);if(player.attack>0){ctx.strokeStyle='#f5e0a5';ctx.lineWidth=4;ctx.beginPath();ctx.arc(x+player.face*14,y-13,22,-.8,.8);ctx.stroke()}}
+function drawNPC(x,y){ellipse(x,y+4,12,5,'#1d3025');ellipse(x,y-10,10,13,'#9a5941');ellipse(x,y-31,8,8,'#e0b68b');poly([[x-9,y-37],[x,y-45],[x+9,y-37],[x+7,y-33],[x-7,y-33]],'#4d342b');ctx.fillStyle='#f5e5bd';ctx.font='12px Georgia';ctx.textAlign='center';ctx.fillText('Mara',x,y-53)}
+function drawWolf(x,y){ellipse(x,y+5,19,7,'#1b2b20');ellipse(x,y-8,18,11,'#7c7561');ellipse(x+14,y-17,10,9,'#8e856d');poly([[x+7,y-24],[x+9,y-36],[x+17,y-25]],'#706957');poly([[x+19,y-22],[x+28,y-30],[x+27,y-17]],'#706957');ellipse(x+19,y-18,2,2,'#d8c16e');if(wolf.hp<wolf.max){rounded(x-20,y-43,40,5,2,'#402b27');rounded(x-20,y-43,40*wolf.hp/wolf.max,5,2,'#bd5140')}}
+function loop(t){let dt=Math.min((t-last)/1000||0,.04);last=t;update(dt);ctx.clearRect(0,0,W,H);drawWorld();requestAnimationFrame(loop)}
+function update(dt){let dx=0,dy=0;if(keys.a||keys.ArrowLeft)dx--;if(keys.d||keys.ArrowRight)dx++;if(keys.w||keys.ArrowUp)dy--;if(keys.s||keys.ArrowDown)dy++;let mag=Math.hypot(dx,dy)||1;let speed=player.speed*(player.dodge>0?2.4:1);player.x=clamp(player.x+dx/mag*speed*dt,35,zone==='village'?1300:1650);player.y=clamp(player.y+dy/mag*speed*dt,120,H+300);if(dx)player.face=Math.sign(dx);player.attack=Math.max(0,player.attack-dt);player.dodge=Math.max(0,player.dodge-dt);player.invuln=Math.max(0,player.invuln-dt);
+if(zone==='forest'&&wolf.alive){let dist=Math.hypot(player.x-wolf.x,player.y-wolf.y);if(dist<210)wolf.aggro=true;if(wolf.aggro&&dist>25){wolf.x+=(player.x-wolf.x)/dist*65*dt;wolf.y+=(player.y-wolf.y)/dist*65*dt}if(dist<30&&player.invuln<=0){player.hp=Math.max(0,player.hp-12*dt);document.getElementById('hpbar').style.width=player.hp+'%';document.getElementById('hptext').textContent=Math.ceil(player.hp)+' / 100'}wolf.hit=Math.max(0,wolf.hit-dt)}
+if(zone==='village'&&player.x>680&&player.x<810&&player.y>260&&player.y<320){zone='forest';player.x=850;player.y=360;notify('Você entrou no Bosque de Eldora.');}
+if(zone==='forest'&&player.x<790){zone='village';player.x=640;player.y=340;notify('Você voltou a Valedouro.')}
+}
+function notify(s){const el=document.getElementById('toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
+function openModal(title,body){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=body;document.getElementById('modal').classList.add('open')}
+function interact(){if(zone==='village'&&Math.hypot(player.x-npc.x,player.y-npc.y)<90){if(quest===0){openModal('Uma tarefa para o viajante','<p>“Você parece alguém que sabe se virar. Há lobos rondando a trilha do bosque. Vá até lá e afaste ao menos um deles.”</p><p><b>Missão: Problemas na trilha</b><br>Objetivo: derrotar a criatura no bosque.</p><button class="ui-btn" id="accept">Aceitar missão</button>');document.getElementById('accept').onclick=()=>{quest=1;document.getElementById('modal').classList.remove('open');notify('Missão aceita: Problemas na trilha.')}}else if(quest===1)openModal('Mara, a estalajadeira','<p>“A trilha fica a leste, depois da ponte. Tome cuidado com os arbustos.”</p>');else openModal('Mara, a estalajadeira','<p>“Valedouro agradece. Talvez agora você encontre trabalho melhor por aqui.”</p>')}else notify('Não há ninguém por perto para conversar.')}
+function attack(){if(zone!=='forest'||!wolf.alive||player.attack>0)return;if(Math.hypot(player.x-wolf.x,player.y-wolf.y)<76){wolf.hp-=18;wolf.hit=.2;player.attack=.28;if(wolf.hp<=0){wolf.alive=false;coins+=8;if(quest===1)quest=2;notify('Criatura derrotada! Você encontrou 8 moedas.')}else notify('Golpe certeiro!')}else{player.attack=.2;notify('Aproxime-se da criatura para atacar.')}}
+function bag(){openModal('Mochila','<p><b>Moedas:</b> '+coins+'<br><b>Ervas:</b> '+herbs+'<br><b>Poções:</b> 1</p><p>Os itens encontrados durante a aventura serão guardados aqui.</p>')}
+function journal(){openModal('Diário de missões',quest===0?'<p>Nenhuma missão aceita. Converse com Mara na estalagem.</p>':quest===1?'<p><b>Problemas na trilha</b><br>Derrote a criatura que ronda o Bosque de Eldora.</p>':'<p><b>Problemas na trilha — concluída</b><br>Você afastou a ameaça da trilha. Volte a Valedouro e fale com Mara.</p>')}
+addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=true;if(k==='e')interact();if(k==='i')bag();if(k==='j')journal();if(k===' '){player.dodge=.25;player.invuln=.35;e.preventDefault()}});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
+canvas.addEventListener('pointerdown',attack);
+document.getElementById('bagBtn').onclick=bag;document.getElementById('questBtn').onclick=journal;document.getElementById('close').onclick=()=>document.getElementById('modal').classList.remove('open');
+document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[{up:'w',down:'s',left:'a',right:'d'}[k]]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[{up:'w',down:'s',left:'a',right:'d'}[k]]=false))});
+requestAnimationFrame(loop);
+})();
+</script></body></html>
