@@ -216,6 +216,7 @@
       actor.npcId=data.id; actor.data=data; actor.targetPos={x:pos.x,y:pos.y};
       actor.scheduleAnchor={x:pos.x,y:pos.y};
       actor.roamIndex=0; actor.roamWait=500+NPCS_DATA.findIndex(n=>n.id===data.id)*450;
+      actor.animClock=0; actor.walking=false;
       actor.roamPoints = data.id==="mercador"
         ? [[-7,0],[0,-6],[7,0],[0,5]]
         : data.id==="moradora"
@@ -253,10 +254,15 @@
       npcs.forEach(npc=>{
         const dx=npc.targetPos.x-npc.x, dy=npc.targetPos.y-npc.y;
         const distance=Math.hypot(dx,dy);
-        if(distance>1){
+        npc.animClock+=delta;
+        npc.walking=distance>1;
+        if(npc.walking){
           const step=Math.min(distance,24*delta/1000);
           npc.setPosition(npc.x+dx/distance*step,npc.y+dy/distance*step);
+          // Inclinação discreta durante a caminhada, sem alterar o corpo de colisão.
+          npc.rotation=Math.sin(npc.animClock/85)*0.035;
         } else {
+          npc.rotation=Math.sin(npc.animClock/520)*0.012;
           npc.roamWait-=delta;
           if(npc.roamWait<=0){
             npc.roamIndex=(npc.roamIndex+1)%npc.roamPoints.length;
@@ -271,25 +277,31 @@
     }
 
     function resolveNpcDialogue(npc) {
+      const hour=Math.floor(worldClock.minutes/60);
+      const timeRemark = npc.scheduleState==="SLEEP"
+        ? " Está muito tarde; precisamos descansar."
+        : hour<10 ? " Bom dia, viajante."
+        : hour<17 ? " Que os caminhos lhe sejam favoráveis."
+        : " O dia está terminando por aqui.";
       if(npc.npcId==="mercador"){
         if(saveFlags.selo_achado && saveFlags.guarda_informado && !saveFlags.selo_entregue){
           saveFlags.selo_entregue=true; persistSaveState();
           return "Você trouxe o selo e avisou o guarda. Minha dívida está resolvida. Obrigado!";
         }
-        if(saveFlags.selo_entregue) return "Brumavila está em dívida com você. Finalmente posso ficar em paz.";
-        if(saveFlags.selo_achado) return "O selo está com você! Fale com o guarda antes de me entregar.";
-        return "As mercadorias chegaram hoje. Ouvi dizer que há um selo antigo perto do baú.";
+        if(saveFlags.selo_entregue) return "Brumavila está em dívida com você. Finalmente posso ficar em paz."+timeRemark;
+        if(saveFlags.selo_achado) return "O selo está com você! Fale com o guarda antes de me entregar."+timeRemark;
+        return "As mercadorias chegaram hoje. Ouvi dizer que há um selo antigo perto do baú."+timeRemark;
       }
       if(npc.npcId==="guarda"){
         if(saveFlags.selo_achado && !saveFlags.guarda_informado){
           saveFlags.guarda_informado=true; persistSaveState();
           return "Este selo confirma o que eu temia. Vou liberar a trilha. Avise o mercador.";
         }
-        if(saveFlags.guarda_informado) return "A trilha está liberada. O mercador precisa saber que o selo foi reconhecido.";
-        return "Estou de vigia. Se encontrar um selo antigo, traga-o até mim.";
+        if(saveFlags.guarda_informado) return "A trilha está liberada. O mercador precisa saber que o selo foi reconhecido."+timeRemark;
+        return "Estou de vigia. Se encontrar um selo antigo, traga-o até mim."+timeRemark;
       }
-      if(saveFlags.selo_entregue) return "O pessoal está mais tranquilo. Obrigada por ajudar Brumavila.";
-      return "A estrada ao leste anda perigosa. Ouvi passos perto da água e vi algo brilhando junto ao baú.";
+      if(saveFlags.selo_entregue) return "O pessoal está mais tranquilo. Obrigada por ajudar Brumavila."+timeRemark;
+      return "A estrada ao leste anda perigosa. Ouvi passos perto da água e vi algo brilhando junto ao baú."+timeRemark;
     }
 
     function addSolid(scene,x,y,width,height) {
