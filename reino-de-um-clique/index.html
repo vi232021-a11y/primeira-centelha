@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#111814" />
+  <title>Reino de um Clique — Protótipo</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #111814;
+      color: #e9e3cf;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px 12px;
+    }
+    .heading { text-align: center; }
+    .heading h1 {
+      margin: 0 0 5px;
+      color: #d7bd78;
+      font-size: clamp(20px, 4vw, 28px);
+      letter-spacing: .06em;
+    }
+    .heading p { margin: 0; color: #a9ad9d; font: 13px Arial, sans-serif; }
+    #game-frame {
+      width: min( min(768px, 96vw), calc((100vh - 150px) * 1.142857) );
+      aspect-ratio: 256 / 224;
+      border: 3px solid #79633b;
+      background: #24491f;
+      box-shadow: 0 12px 40px #0009, inset 0 0 0 2px #171d17;
+      overflow: hidden;
+    }
+    #game { width: 100%; height: 100%; }
+    #game canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .help {
+      max-width: 768px;
+      color: #c2c5b7;
+      text-align: center;
+      font: 13px/1.5 Arial, sans-serif;
+    }
+    .help strong { color: #e4cf91; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+</head>
+<body>
+  <header class="heading">
+    <h1>Reino de um Clique</h1>
+    <p>Protótipo de exploração — primeira versão jogável</p>
+  </header>
+
+  <main id="game-frame" aria-label="Área do jogo">
+    <div id="game"></div>
+  </main>
+
+  <p class="help">
+    <strong>Setas</strong> movimentam o personagem ·
+    <strong>Shift</strong> corre ·
+    Os companheiros seguem o caminho percorrido.
+  </p>
+
+  <script>
+    const WORLD_WIDTH = 512;
+    const WORLD_HEIGHT = 448;
+    const history = [];
+
+    let leader;
+    let party = [];
+    let cursors;
+    let shiftKey;
+
+    const config = {
+      type: Phaser.AUTO,
+      parent: "game",
+      width: 256,
+      height: 224,
+      pixelArt: true,
+      antialias: false,
+      backgroundColor: "#24491f",
+      physics: {
+        default: "arcade",
+        arcade: { debug: false }
+      },
+      scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH
+      },
+      scene: { create, update }
+    };
+
+    new Phaser.Game(config);
+
+    function create() {
+      // Campo-base em grade para validar escala, câmera e movimentação.
+      this.add.grid(
+        WORLD_WIDTH / 2,
+        WORLD_HEIGHT / 2,
+        WORLD_WIDTH,
+        WORLD_HEIGHT,
+        16,
+        16,
+        0x2d5a27,
+        1,
+        0x24491f,
+        1
+      );
+
+      // Caminhos provisórios ajudam a perceber o deslocamento pelo mapa.
+      const path = this.add.graphics();
+      path.fillStyle(0x8b7548, 1);
+      path.fillRect(0, 205, WORLD_WIDTH, 22);
+      path.fillRect(245, 0, 22, WORLD_HEIGHT);
+      path.setDepth(1);
+
+      // Personagem principal e companheiros são formas provisórias.
+      leader = this.add.rectangle(128, 112, 14, 22, 0xff5555);
+      leader.setDepth(10);
+      this.physics.add.existing(leader);
+      leader.body.setCollideWorldBounds(true);
+      leader.body.setSize(14, 22);
+
+      const ally1 = this.add.rectangle(112, 112, 14, 22, 0x55aaff);
+      const ally2 = this.add.rectangle(96, 112, 14, 22, 0xaa55ff);
+      ally1.setDepth(9);
+      ally2.setDepth(8);
+      party = [ally1, ally2];
+
+      this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+      this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+      this.cameras.main.startFollow(leader, true, 0.12, 0.12);
+
+      cursors = this.input.keyboard.createCursorKeys();
+      shiftKey = this.input.keyboard.addKey(
+        Phaser.Input.Keyboard.KeyCodes.SHIFT
+      );
+
+      // Preenche o histórico inicial para os aliados começarem próximos.
+      for (let i = 0; i < 40; i++) {
+        history.push({ x: leader.x - (i * 0.5), y: leader.y });
+      }
+    }
+
+    function update() {
+      if (!leader || !leader.body || !cursors) return;
+
+      const speed = shiftKey.isDown ? 135 : 85;
+      let vx = 0;
+      let vy = 0;
+
+      if (cursors.left.isDown) vx = -1;
+      else if (cursors.right.isDown) vx = 1;
+
+      if (cursors.up.isDown) vy = -1;
+      else if (cursors.down.isDown) vy = 1;
+
+      // Normaliza a diagonal para manter a mesma velocidade.
+      const movement = new Phaser.Math.Vector2(vx, vy);
+      if (movement.lengthSq() > 0) movement.normalize().scale(speed);
+      leader.body.setVelocity(movement.x, movement.y);
+
+      // O histórico é usado pelos companheiros para reproduzir o trajeto.
+      if (movement.lengthSq() > 0) {
+        history.unshift({ x: leader.x, y: leader.y });
+        if (history.length > 120) history.pop();
+      }
+
+      const delays = [16, 32];
+      party.forEach((member, index) => {
+        const position = history[delays[index]];
+        if (position) {
+          member.setPosition(position.x, position.y);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
