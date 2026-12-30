@@ -159,6 +159,8 @@
       // Objetos e habitantes interativos da vila.
       chest = this.add.image(190, 285, "chest").setDisplaySize(22, 18);
       chest.setDepth(296);
+      // Colisão física do baú: impede o protagonista de atravessar o objeto.
+      addSolid(this, 190, 285, 18, 14);
       if (chestOpened) chest.setTint(0x9a855f);
       NPCS_DATA.forEach(data => createScheduledNPC(this, data));
 
