@@ -137,23 +137,28 @@
       // Colisões das construções: área de parede, sem bloquear o espaço à frente das portas.
       // Paredes em segmentos: a abertura frontal de cada porta permanece livre.
       [[135,130,1.15],[356,112,1.0],[390,294,1.08],[120,330,0.92],[278,54,0.78]].forEach(([x,y,s]) => {
-        const w=48*s, h=23*s, doorX=x+12*s;
-        addSolid(this,x-w/2+((doorX-(x-w/2))/2),y+5,(doorX-(x-w/2)),h);
-        addSolid(this,doorX+5*s+(x+w/2-(doorX+5*s))/2,y+5,x+w/2-(doorX+5*s),h);
+        const w=48*s, h=23*s, doorX=x+12*s, doorGap=10*s;
+        const left=x-w/2, right=x+w/2;
+        const leftWidth=doorX-left, rightStart=doorX+doorGap, rightWidth=right-rightStart;
+        if(leftWidth>0) addSolid(this,left+leftWidth/2,y+5,leftWidth,h);
+        if(rightWidth>0) addSolid(this,rightStart+rightWidth/2,y+5,rightWidth,h);
       });
       drawWell(this, 266, 222);
-      addSolid(this,266,222,22,15);
+      // Bloqueio acompanha a base de pedra do poço, sem fechar a área superior da arte.\n      addSolid(this,266,227,22,12);
       drawFence(this, 40, 270, 70);
       drawFence(this, 430, 190, 42);
-      addSolid(this,75,270,74,5);
-      addSolid(this,451,190,46,5);
+      // Barreiras alinhadas aos postes e travessas visíveis.\n      addSolid(this,75,266,72,9);\n      addSolid(this,451,186,44,9);
 
       const treeSpots = [
         [28,35],[45,145],[35,205],[45,370],[80,405],[180,390],[220,350],
         [310,385],[455,380],[480,330],[475,245],[470,45],[420,40],[300,30],
         [190,55],[160,270],[330,175],[220,160],[300,300],[75,220],[440,130]
       ];
-      treeSpots.forEach(([x,y],i) => { drawTree(this,x,y,i%3); addSolid(this,x,y+2,13,12); });
+      treeSpots.forEach(([x,y],i) => {
+        drawTree(this,x,y,i%3);
+        // Colisão somente no tronco: a copa continua visualmente sobreponível.
+        addSolid(this,x,y+7,10,8);
+      });
 
       drawDetails(this);
 
