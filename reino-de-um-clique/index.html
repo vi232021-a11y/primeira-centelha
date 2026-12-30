@@ -90,6 +90,7 @@
     let dialogBox, dialogText, dialogFullText = "", dialogIndex = 0, dialogTimer = 0;
     let battleUI, atbBar, atbValue = 0, enemyHP = 30, battleLabel;
     let solidBodies = [];
+    let nightOverlay;
 
     const config = {
       type: Phaser.AUTO, parent: "game", width: 256, height: 224,
@@ -156,6 +157,16 @@
 
       drawDetails(this);
 
+      // Camada atmosférica: escurece gradualmente ao entardecer sem cobrir os personagens.
+      nightOverlay = this.add.rectangle(128, 112, 256, 224, 0x172238, 0)
+        .setScrollFactor(0).setDepth(900);
+      addWindowGlow(this, 135, 130, 1.15);
+      addWindowGlow(this, 356, 112, 1.0);
+      addWindowGlow(this, 390, 294, 1.08);
+      addWindowGlow(this, 120, 330, 0.92);
+      addWindowGlow(this, 278, 54, 0.78);
+      updateDuskLighting();
+
       // Objetos e habitantes interativos da vila.
       chest = this.add.image(190, 285, "chest").setDisplaySize(22, 18);
       chest.setDepth(296);
@@ -166,7 +177,7 @@
 
       // Criatura patrulhando a trilha oriental.
       enemy = this.add.image(430, 245, "dragon").setDisplaySize(28, 30);
-      enemy.setDepth(265);
+      enemy.setDepth(1265);
       this.physics.add.existing(enemy);
       enemy.body.setCollideWorldBounds(true);
       enemy.body.setSize(10,10);
@@ -177,7 +188,7 @@
       alertIcon = this.add.text(0, 0, "!", {
         fontFamily: "monospace", fontSize: "13px", color: "#ffea00",
         backgroundColor: "#172016", padding: { x: 2, y: 0 }
-      }).setVisible(false).setDepth(999);
+      }).setVisible(false).setDepth(1299);
 
       leader = createActor(this, 0xffd18b, 0x416a8a, 0x293a4a, "char_knight");
       leader.setPosition(248, 246);
@@ -193,7 +204,8 @@
       party = [ally1, ally2];
       npcs.forEach(npc => {
         solidBodies.forEach(obstacle => this.physics.add.collider(npc, obstacle));
-        this.physics.add.collider(leader, npc);
+        // NPCs não são obstáculos físicos para o líder: evita empurrões
+        // quando mudam de âncora ou cruzam a formação do grupo.
       });
       this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
       this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
@@ -244,10 +256,10 @@
         : data.id==="moradora"
           ? [[0,0],[7,-3],[10,3],[3,7],[-4,4]]
           : [[0,0],[0,-7],[7,-5],[10,2],[4,7]];
-      actor.label=scene.add.text(pos.x,pos.y-29,data.name,{
+      actor.label=scene.add.text(pos.x,pos.y-25,data.name,{
         fontFamily:"Arial",fontSize:"7px",color:"#f3e7c7",
-        backgroundColor:"#26382c",padding:{x:3,y:2}
-      }).setOrigin(.5).setDepth(pos.y+11);
+        backgroundColor:"#26382c",padding:{x:2,y:1}
+      }).setOrigin(.5).setDepth(pos.y+1201).setVisible(false);
       scene.physics.add.existing(actor);
       actor.body.setCollideWorldBounds(true);
       actor.body.setSize(10,10);
@@ -293,8 +305,9 @@
             npc.roamWait=900;
           }
         }
-        npc.setDepth(npc.y+10);
-        npc.label.setPosition(npc.x,npc.y-29).setDepth(npc.y+11);
+        npc.setDepth(npc.y+1200);
+        const nearPlayer = Phaser.Math.Distance.Between(leader.x,leader.y,npc.x,npc.y) < 62;
+        npc.label.setPosition(npc.x,npc.y-25).setDepth(npc.y+1201).setVisible(nearPlayer);
       });
     }
 
@@ -386,6 +399,25 @@
         g.fillStyle(0x66583f,.8); g.fillCircle(px,py,1.5);
       }
       g.setDepth(2);
+    }
+
+    function addWindowGlow(scene,x,y,s) {
+      const glow = scene.add.graphics();
+      glow.fillStyle(0xffc96b,0.22);
+      glow.fillRect(x-15*s,y+1*s,30*s,9*s);
+      glow.fillStyle(0xffd889,0.92);
+      glow.fillRect(x-12*s,y+3*s,5*s,5*s);
+      glow.fillRect(x+7*s,y+3*s,5*s,5*s);
+      glow.setDepth(901);
+    }
+
+    function updateDuskLighting() {
+      if (!nightOverlay) return;
+      const minutes = worldClock.minutes;
+      const duskStart = 17 * 60 + 30;
+      const nightFull = 20 * 60 + 30;
+      const progress = Phaser.Math.Clamp((minutes-duskStart)/(nightFull-duskStart),0,1);
+      nightOverlay.setAlpha(progress * 0.42);
     }
 
     function drawHouse(scene,x,y,s,wall,roof) {
@@ -488,6 +520,7 @@
       worldClock.update(delta,1.5);
       if(Math.floor(worldClock.minutes/60)!==previousHour) syncNpcSchedules(false);
       clockText.setText(worldClock.format());
+      updateDuskLighting();
       updateNpcMovement(delta);
       handleExploration(this);
       handleEnemyPatrol();
@@ -513,7 +546,7 @@
         facing = { x: Math.sign(vx), y: Math.sign(vy) };
       }
       leader.body.setVelocity(movement.x, movement.y);
-      leader.setDepth(leader.y + 20);
+      leader.setDepth(leader.y + 1200);
 
       if (movement.lengthSq() > 0) {
         history.unshift({ x: leader.x, y: leader.y });
@@ -522,7 +555,7 @@
       const delays = [18, 36];
       party.forEach((member, index) => {
         const p = history[delays[index]];
-        if (p) { member.setPosition(p.x, p.y); member.setDepth(member.y + 19); }
+        if (p) { member.setPosition(p.x, p.y); member.setDepth(member.y + 1199); }
       });
 
       if (Phaser.Input.Keyboard.JustDown(actionKey) || Phaser.Input.Keyboard.JustDown(enterKey)) {
@@ -595,9 +628,9 @@
       });
 
       // Formação compacta; a câmera permanece no mesmo mapa.
-      leader.setPosition(enemy.x - 34, enemy.y + 2);
-      party[0].setPosition(enemy.x - 43, enemy.y - 19);
-      party[1].setPosition(enemy.x - 43, enemy.y + 22);
+      leader.setPosition(enemy.x - 34, enemy.y + 2).setDepth(enemy.y + 1200);
+      party[0].setPosition(enemy.x - 43, enemy.y - 19).setDepth(enemy.y + 1199);
+      party[1].setPosition(enemy.x - 43, enemy.y + 22).setDepth(enemy.y + 1199);
       atbValue = 0;
       enemyHP = 30;
       battleUI.setVisible(true);
