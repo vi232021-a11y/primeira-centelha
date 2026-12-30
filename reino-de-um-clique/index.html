@@ -214,6 +214,10 @@
         addSolid(this,x,y+9,8,8);
       });
 
+      // Vegetação baixa e pequenos canteiros: complementam as árvores sem
+      // ocupar a estrada central nem bloquear os pontos de circulação.
+      drawVegetation(this);
+
       drawDetails(this);
 
       // Camada atmosférica: escurece gradualmente ao entardecer sem cobrir os personagens.
@@ -564,6 +568,55 @@
         g.fillPoints([{x:x+i-3,y:y-8},{x:x+i,y:y-12},{x:x+i+3,y:y-8}],true);
       }
       g.setDepth(y+8);
+    }
+
+    function drawVegetation(scene) {
+      const bushes = [
+        [22,82],[24,300],[92,420],[155,414],[250,410],
+        [340,420],[490,405],[493,285],[490,155],[410,28],
+        [315,78],[455,350]
+      ];
+      bushes.forEach(([x,y],i) => {
+        scene.add.ellipse(x,y+5,18,6,0x18271b,.28).setDepth(y+1);
+        scene.add.image(x,y-2,"bush")
+          .setDisplaySize(i%3===0?22:19,i%3===0?17:15)
+          .setDepth(y+6);
+        // Corpo baixo: folhas decorativas podem se sobrepor ao jogador.
+        addSolid(scene,x,y+3,10,5);
+      });
+
+      const rocks = [
+        [58,112],[105,390],[205,420],[290,360],[365,405],
+        [485,215],[445,85],[18,390]
+      ];
+      rocks.forEach(([x,y],i) => {
+        scene.add.ellipse(x,y+3,11,4,0x18271b,.25).setDepth(y+1);
+        scene.add.image(x,y,"rock")
+          .setDisplaySize(i%2===0?13:11,i%2===0?10:9)
+          .setDepth(y+4);
+        addSolid(scene,x,y+2,8,5);
+      });
+
+      // Horta pequena ao sul da vila, com canteiros de terra e mudas.
+      const garden = scene.add.graphics();
+      garden.fillStyle(0x493a29,1);
+      garden.fillRoundedRect(137,365,43,24,3);
+      garden.fillStyle(0x795637,1);
+      garden.fillRoundedRect(140,367,37,8,2);
+      garden.fillRoundedRect(140,379,37,8,2);
+      garden.lineStyle(1,0x9a7448,.9);
+      garden.strokeRoundedRect(137,365,43,24,3);
+      for(let row=0;row<2;row++) {
+        for(let col=0;col<5;col++) {
+          const x=144+col*7, y=371+row*12;
+          garden.lineStyle(1,0x527a3e,1);
+          garden.lineBetween(x,y+2,x,y-2);
+          garden.fillStyle(0x6f9b4b,1);
+          garden.fillTriangle(x,y-2,x-3,y-4,x-1,y);
+          garden.fillTriangle(x,y-1,x+3,y-4,x+1,y);
+        }
+      }
+      garden.setDepth(390);
     }
 
     function drawDetails(scene) {
