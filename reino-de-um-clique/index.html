@@ -68,19 +68,62 @@
       addMinutes(value){this.minutes+=value;while(this.minutes>=1440){this.minutes-=1440;this.day++;}while(this.minutes<0){this.minutes+=1440;this.day--;}}
       format(){const m=Math.floor(this.minutes)%1440;return `D${this.day} ${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;}
     }
-    function loadSaveState(){
-      try{
-        const raw=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
-        return {clock:new WorldClock(raw?.minutes??540,raw?.day??1),flags:raw?.flags||{},runtime:raw?.runtime||{},chestOpened:Boolean(raw?.chestOpened||raw?.flags?.selo_achado||raw?.flags?.bau_aberto)};
-      }catch{return {clock:new WorldClock(),flags:{},runtime:{}};}
+    function normalizeSaveState(raw) {
+      const positions = {};
+      const rawPositions = raw?.runtime?.positions || raw?.runtime || {};
+      Object.entries(rawPositions).forEach(([npcId, pos]) => {
+        if (!pos || typeof pos.x !== "number" || typeof pos.y !== "number") return;
+        positions[npcId] = {
+          x: pos.x,
+          y: pos.y,
+          baseY: Number.isFinite(pos.baseY) ? pos.baseY : pos.y,
+          roamIndex: Number.isInteger(pos.roamIndex) ? pos.roamIndex : 0,
+          roamWait: Number.isFinite(pos.roamWait) ? Math.max(0, pos.roamWait) : 0
+        };
+      });
+      return {
+        clock: new WorldClock(raw?.minutes ?? 540, raw?.day ?? 1),
+        flags: raw?.flags || {},
+        runtime: { positions },
+        chestOpened: Boolean(raw?.chestOpened || raw?.flags?.selo_achado || raw?.flags?.bau_aberto)
+      };
+    }
+    function loadSaveState() {
+      try {
+        return normalizeSaveState(JSON.parse(localStorage.getItem(SAVE_KEY) || "null"));
+      } catch {
+        return normalizeSaveState(null);
+      }
     }
     let {clock:worldClock,flags:saveFlags,runtime:npcRuntime,chestOpened:savedChestOpened}=loadSaveState();
     let saveTimer=0;
-    function persistSaveState(){
-      try{
-        npcs.forEach(npc=>{npcRuntime[npc.npcId]={x:npc.x,y:npc.y,baseY:npc.baseY,roamIndex:npc.roamIndex,roamWait:npc.roamWait,targetPos:{x:npc.targetPos.x,y:npc.targetPos.y}};});
-        localStorage.setItem(SAVE_KEY,JSON.stringify({minutes:worldClock.minutes,day:worldClock.day,flags:saveFlags,runtime:npcRuntime,chestOpened}));
-      }catch{}
+    function captureNpcSnapshot() {
+      const positions = {};
+      npcs.forEach(npc => {
+        positions[npc.npcId] = {
+          x: Math.round(npc.x * 100) / 100,
+          y: Math.round(npc.y * 100) / 100,
+          baseY: Math.round((npc.baseY ?? npc.y) * 100) / 100,
+          roamIndex: npc.roamIndex ?? 0,
+          roamWait: Math.max(0, npc.roamWait ?? 0)
+        };
+      });
+      return positions;
+    }
+    function persistSaveState() {
+      try {
+        const positions = npcs.length
+          ? captureNpcSnapshot()
+          : (npcRuntime?.positions || {});
+        npcRuntime = { positions };
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          minutes: worldClock.minutes,
+          day: worldClock.day,
+          flags: saveFlags,
+          runtime: npcRuntime,
+          chestOpened
+        }));
+      } catch {}
     }
     window.addEventListener("pagehide",persistSaveState);
     function resolveSlot(data,minutes){
@@ -255,50 +298,89 @@
       syncNpcSchedules(true);
     }
 
-    function createScheduledNPC(scene,data) {
-      const slot=resolveSlot(data,worldClock.minutes);
-      const pos=VILLAGE_ANCHORS[slot.anchor];
-      const actor=createActor(scene,data.skin,data.shirt,0x40352e,
-        data.id==="mercador"?"char_merchant":data.id==="guarda"?"char_guard":"char_peasant");
-      const saved=npcRuntime[data.id];
-      const hasSavedPosition=saved && Number.isFinite(saved.x) && Number.isFinite(saved.y);
-      actor.setPosition(hasSavedPosition?saved.x:pos.x,hasSavedPosition?saved.y:pos.y);
-      actor.npcId=data.id; actor.data=data; actor.targetPos={x:pos.x,y:pos.y};
-      actor.scheduleAnchor={x:pos.x,y:pos.y};
-      actor.roamIndex=0; actor.roamWait=500+NPCS_DATA.findIndex(n=>n.id===data.id)*450;
-      actor.animClock=0; actor.walking=false;
-      actor.roamPoints = data.id==="mercador"
+    function createScheduledNPC(scene, data) {
+      const slot = resolveSlot(data, worldClock.minutes);
+      const pos = VILLAGE_ANCHORS[slot.anchor];
+      const actor = createActor(scene, data.skin, data.shirt, 0x40352e,
+        data.id === "mercador" ? "char_merchant" : data.id === "guarda" ? "char_guard" : "char_peasant");
+
+      actor.setPosition(pos.x, pos.y);
+      actor.npcId = data.id;
+      actor.data = data;
+      actor.scheduleAnchor = { x: pos.x, y: pos.y };
+      actor.scheduleState = slot.state;
+      actor.roamPoints = data.id === "mercador"
         ? [[-7,0],[0,-6],[7,0],[0,5]]
-        : data.id==="moradora"
+        : data.id === "moradora"
           ? [[0,0],[7,-3],[10,3],[3,7],[-4,4]]
           : [[0,0],[0,-7],[7,-5],[10,2],[4,7]];
-      actor.roamIndex=hasSavedPosition && Number.isInteger(saved.roamIndex)?Phaser.Math.Clamp(saved.roamIndex,0,actor.roamPoints.length-1):0;
-      actor.roamWait=hasSavedPosition && Number.isFinite(saved.roamWait)?Math.max(0,saved.roamWait):actor.roamWait;
-      actor.baseY=hasSavedPosition && Number.isFinite(saved.baseY)?saved.baseY:actor.y;
-      actor.targetPos=hasSavedPosition && saved.targetPos && Number.isFinite(saved.targetPos.x) && Number.isFinite(saved.targetPos.y)
-        ? {x:saved.targetPos.x,y:saved.targetPos.y} : {x:pos.x,y:pos.y};
-      actor.label=scene.add.text(pos.x,pos.y-25,data.name,{
-        fontFamily:"Arial",fontSize:"7px",color:"#f3e7c7",
-        backgroundColor:"#26382c",padding:{x:2,y:1}
-      }).setOrigin(.5).setDepth(pos.y+1201).setVisible(false);
+      actor.roamIndex = 0;
+      actor.roamWait = 500 + NPCS_DATA.findIndex(n => n.id === data.id) * 450;
+      actor.baseY = pos.y;
+      actor.targetPos = { x: pos.x, y: pos.y };
+      actor.animClock = 0;
+      actor.walking = false;
+      actor.label = scene.add.text(pos.x, pos.y - 25, data.name, {
+        fontFamily: "Arial", fontSize: "7px", color: "#f3e7c7",
+        backgroundColor: "#26382c", padding: { x: 2, y: 1 }
+      }).setOrigin(.5).setDepth(pos.y + 12).setVisible(false);
+
       scene.physics.add.existing(actor);
       actor.body.setCollideWorldBounds(true);
-      actor.body.setSize(10,10);
-      actor.body.setOffset(2,11);
+      actor.body.setSize(10, 10);
+      actor.body.setOffset(2, 11);
       actor.body.setImmovable(true);
       npcs.push(actor);
     }
 
-    function syncNpcSchedules(snap=false) {
-      npcs.forEach(npc=>{
-        const slot=resolveSlot(npc.data,worldClock.minutes);
-        const pos=VILLAGE_ANCHORS[slot.anchor];
-        const changed = !npc.scheduleAnchor || npc.scheduleAnchor.x!==pos.x || npc.scheduleAnchor.y!==pos.y;
-        npc.scheduleAnchor={x:pos.x,y:pos.y};
-        if(changed){npc.targetPos={x:pos.x,y:pos.y};npc.roamIndex=0;npc.roamWait=350;}
-        npc.scheduleState=slot.state;
-        npc.label.setText(npc.data.name+(slot.state==="SLEEP"?" (zzz)":slot.state==="REST"?" *":""));
-        if(snap && !npcRuntime[npc.npcId]) { npc.setPosition(pos.x,pos.y); npc.baseY=pos.y; }
+    function applyNpcSlotAuthority(npc, snap = false) {
+      const slot = resolveSlot(npc.data, worldClock.minutes);
+      const anchor = VILLAGE_ANCHORS[slot.anchor];
+      npc.scheduleState = slot.state;
+      npc.scheduleAnchor = { x: anchor.x, y: anchor.y };
+
+      if (snap) {
+        const saved = npcRuntime.positions?.[npc.npcId];
+        if (saved) {
+          npc.roamIndex = Phaser.Math.Clamp(saved.roamIndex || 0, 0, npc.roamPoints.length - 1);
+          npc.setPosition(saved.x, saved.y);
+          npc.baseY = Number.isFinite(saved.baseY) ? saved.baseY : saved.y;
+          npc.roamWait = Number.isFinite(saved.roamWait) ? saved.roamWait : 0;
+        } else {
+          npc.roamIndex = 0;
+          npc.setPosition(anchor.x, anchor.y);
+          npc.baseY = anchor.y;
+        }
+      }
+
+      const [ox, oy] = npc.roamPoints[npc.roamIndex % npc.roamPoints.length];
+      npc.targetPos = { x: anchor.x + ox, y: anchor.y + oy };
+      npc.label.setText(npc.data.name + (slot.state === "SLEEP" ? " (zzz)" : slot.state === "REST" ? " *" : ""));
+      npc.setDepth(npc.baseY + 11);
+      npc.label.setPosition(npc.x, npc.baseY - 25).setDepth(npc.baseY + 12);
+    }
+
+    function syncNpcSchedules(snap = false) {
+      npcs.forEach(npc => {
+        const previousAnchor = npc.scheduleAnchor;
+        const slot = resolveSlot(npc.data, worldClock.minutes);
+        const anchor = VILLAGE_ANCHORS[slot.anchor];
+        const changed = !previousAnchor || previousAnchor.x !== anchor.x || previousAnchor.y !== anchor.y;
+
+        if (snap) {
+          applyNpcSlotAuthority(npc, true);
+          return;
+        }
+
+        npc.scheduleState = slot.state;
+        npc.scheduleAnchor = { x: anchor.x, y: anchor.y };
+        if (changed) {
+          npc.roamIndex = 0;
+          npc.roamWait = 350;
+          const [ox, oy] = npc.roamPoints[0];
+          npc.targetPos = { x: anchor.x + ox, y: anchor.y + oy };
+        }
+        npc.label.setText(npc.data.name + (slot.state === "SLEEP" ? " (zzz)" : slot.state === "REST" ? " *" : ""));
       });
     }
 
@@ -325,10 +407,11 @@
             npc.roamWait=900;
           }
         }
-        npc.setDepth(npc.y+11);
+        npc.baseY = npc.y;
+        npc.setDepth(npc.baseY + 11);
         const nearPlayer = Phaser.Math.Distance.Between(leader.x,leader.y,npc.x,npc.y) < 62;
         if(npc.visualSprite) npc.visualSprite.y=-2+Math.sin(npc.animClock/150)*0.7;
-        npc.label.setPosition(npc.x,npc.y-25).setDepth(npc.y+12).setVisible(nearPlayer);
+        npc.label.setPosition(npc.x,npc.baseY-25).setDepth(npc.baseY+12).setVisible(nearPlayer);
       });
     }
 
