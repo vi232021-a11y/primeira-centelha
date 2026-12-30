@@ -249,14 +249,12 @@
       }).setVisible(false).setDepth(1299);
 
       leader = createActor(this, 0xffd18b, 0x416a8a, 0x293a4a, "char_knight");
-      leader.setPosition(248, 246);
+      leader.setPosition(230, 260);
       this.physics.add.existing(leader);
       leader.body.setCollideWorldBounds(true);
       leader.body.setSize(10,12);
-      leader.body.setOffset(2,11);
+      leader.body.setOffset(-5,2);
       solidBodies.forEach(obstacle => this.physics.add.collider(leader, obstacle));
-      // Colisor dedicado do poço: garante que o obstáculo seja registrado no líder.
-      this.physics.add.collider(leader, wellBlocker);
 
       const ally1 = createActor(this, 0xe7c39a, 0x8b5146, 0x4b302d, "char_archer");
       const ally2 = createActor(this, 0xe8c9a2, 0x63764a, 0x35442f, "char_peasant");
