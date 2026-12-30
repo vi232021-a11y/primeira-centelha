@@ -32,6 +32,7 @@
     const WORLD_WIDTH = 512;
     const WORLD_HEIGHT = 448;
     const SAVE_KEY = "reino_brumavila_npc_v2";
+    const DEBUG_PHYSICS = true; // Desative após conferir os corpos no navegador.
     const VILLAGE_ANCHORS = {
       praca_mercador: { x: 232, y: 204 },
       casa_mercador: { x: 135, y: 152 },
@@ -95,7 +96,7 @@
     const config = {
       type: Phaser.AUTO, parent: "game", width: 256, height: 224,
       pixelArt: true, antialias: false, backgroundColor: "#294b2c",
-      physics: { default: "arcade", arcade: { debug: false } },
+      physics: { default: "arcade", arcade: { debug: DEBUG_PHYSICS } },
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       scene: { preload, create, update }
     };
@@ -156,8 +157,9 @@
       ];
       treeSpots.forEach(([x,y],i) => {
         drawTree(this,x,y,i%3);
-        // Bloqueio da área ocupada pela árvore para impedir atravessar sua copa.
-        addSolid(this,x,y-5,25,25);
+        // Colisão apenas na base do tronco; copa livre para sobreposição visual.
+        // Sprite 36x42, origem central em (x,y-8), limite inferior em y+13.
+        addSolid(this,x,y+9,8,8);
       });
 
       drawDetails(this);
@@ -310,7 +312,7 @@
             npc.roamWait=900;
           }
         }
-        npc.setDepth(npc.y+1200);
+        npc.setDepth(npc.y+11);
         const nearPlayer = Phaser.Math.Distance.Between(leader.x,leader.y,npc.x,npc.y) < 62;
         npc.label.setPosition(npc.x,npc.y-25).setDepth(npc.y+1201).setVisible(nearPlayer);
       });
@@ -434,7 +436,8 @@
     function drawTree(scene,x,y,variant) {
       scene.add.ellipse(x,y+7,27,9,0x18271b,.32).setDepth(y+1);
       const key=variant===1?"tree_pine":"tree_oak";
-      scene.add.image(x,y-8,key).setDisplaySize(36,42).setDepth(y+10);
+      // Base do tronco coincide com o limite inferior do sprite (y+13).
+       scene.add.image(x,y-8,key).setDisplaySize(36,42).setDepth(y+13);
     }
 
     function drawWell(scene,x,y) {
@@ -485,7 +488,8 @@
         g.fillStyle(0xf1d9a8,.8); g.fillRect(-2,-10,2,1);
         c.add(g);
       }
-      c.setSize(14,22); c.setDepth(10);
+      // Sprite do personagem vai de y-15 a y+11; os pés ficam em y+11.
+      c.setSize(14,22); c.setDepth(11);
       return c;
     }
 
@@ -551,7 +555,7 @@
         facing = { x: Math.sign(vx), y: Math.sign(vy) };
       }
       leader.body.setVelocity(movement.x, movement.y);
-      leader.setDepth(leader.y + 1200);
+      leader.setDepth(leader.y + 11);
 
       if (movement.lengthSq() > 0) {
         history.unshift({ x: leader.x, y: leader.y });
@@ -560,7 +564,7 @@
       const delays = [18, 36];
       party.forEach((member, index) => {
         const p = history[delays[index]];
-        if (p) { member.setPosition(p.x, p.y); member.setDepth(member.y + 1199); }
+        if (p) { member.setPosition(p.x, p.y); member.setDepth(member.y + 11); }
       });
 
       if (Phaser.Input.Keyboard.JustDown(actionKey) || Phaser.Input.Keyboard.JustDown(enterKey)) {
@@ -633,9 +637,9 @@
       });
 
       // Formação compacta; a câmera permanece no mesmo mapa.
-      leader.setPosition(enemy.x - 34, enemy.y + 2).setDepth(enemy.y + 1200);
-      party[0].setPosition(enemy.x - 43, enemy.y - 19).setDepth(enemy.y + 1199);
-      party[1].setPosition(enemy.x - 43, enemy.y + 22).setDepth(enemy.y + 1199);
+      leader.setPosition(enemy.x - 34, enemy.y + 2).setDepth(enemy.y + 13);
+      party[0].setPosition(enemy.x - 43, enemy.y - 19).setDepth(enemy.y - 8);
+      party[1].setPosition(enemy.x - 43, enemy.y + 22).setDepth(enemy.y + 33);
       atbValue = 0;
       enemyHP = 30;
       battleUI.setVisible(true);
