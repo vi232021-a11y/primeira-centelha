@@ -37,7 +37,7 @@
       praca_mercador: { x: 232, y: 204 },
       casa_mercador: { x: 135, y: 152 },
       trilha_moradora: { x: 300, y: 250 },
-      poco_moradora: { x: 310, y: 264 },
+      poco_moradora: { x: 286, y: 244 },
       vigia_leste: { x: 350, y: 205 },
       descanso_guarda: { x: 420, y: 320 }
     };
@@ -194,7 +194,7 @@
         if(rightWidth>0) addSolid(this,rightStart+rightWidth/2,y+13*s,rightWidth,h);
       });
       drawWell(this, 266, 222);
-      // Bloqueio acompanha a base de pedra do poço, sem fechar a área superior da arte.\n      addSolid(this,266,225,30,20);
+      // Bloqueio acompanha a base de pedra do poço, sem fechar a área superior da arte.\n      const wellBlocker = addSolid(this,266,226,36,24);
       drawFence(this, 40, 270, 70);
       drawFence(this, 430, 190, 42);
       // Bloqueadores cobrem toda a altura das cercas, inclusive as pontas superiores.\n      addSolid(this,75,262,72,18);\n      addSolid(this,451,182,44,18);
@@ -255,6 +255,8 @@
       leader.body.setSize(10,12);
       leader.body.setOffset(2,11);
       solidBodies.forEach(obstacle => this.physics.add.collider(leader, obstacle));
+      // Colisor dedicado do poço: garante que o obstáculo seja registrado no líder.
+      this.physics.add.collider(leader, wellBlocker);
 
       const ally1 = createActor(this, 0xe7c39a, 0x8b5146, 0x4b302d, "char_archer");
       const ally2 = createActor(this, 0xe8c9a2, 0x63764a, 0x35442f, "char_peasant");
@@ -344,9 +346,19 @@
         const saved = npcRuntime.positions?.[npc.npcId];
         if (saved) {
           npc.roamIndex = Phaser.Math.Clamp(saved.roamIndex || 0, 0, npc.roamPoints.length - 1);
-          npc.setPosition(saved.x, saved.y);
-          npc.baseY = Number.isFinite(saved.baseY) ? saved.baseY : saved.y;
-          npc.roamWait = Number.isFinite(saved.roamWait) ? saved.roamWait : 0;
+          const savedDistance = Phaser.Math.Distance.Between(saved.x, saved.y, anchor.x, anchor.y);
+          // Descarta posições antigas incompatíveis com a área do horário atual.
+          // Um NPC em patrulha normal nunca se afasta tanto da própria âncora.
+          if (savedDistance > 22) {
+            npc.roamIndex = 0;
+            npc.setPosition(anchor.x, anchor.y);
+            npc.baseY = anchor.y;
+            npc.roamWait = 350;
+          } else {
+            npc.setPosition(saved.x, saved.y);
+            npc.baseY = Number.isFinite(saved.baseY) ? saved.baseY : saved.y;
+            npc.roamWait = Number.isFinite(saved.roamWait) ? saved.roamWait : 0;
+          }
         } else {
           npc.roamIndex = 0;
           npc.setPosition(anchor.x, anchor.y);
