@@ -26,13 +26,13 @@
     <p>Brumavila · protótipo de exploração</p>
   </header>
   <main id="game-frame" aria-label="Área do jogo"><div id="game"></div></main>
-  <p class="help"><strong>Setas</strong> movimentam · <strong>Shift</strong> corre · <strong>Z / Enter</strong> interage e ataca quando a ATB estiver cheia.</p>
+  <p class="help"><strong>Setas</strong> movimentam · <strong>Shift</strong> corre · <strong>Z / Enter</strong> interage e ataca quando a ATB estiver cheia · <strong>T</strong> avança 2h.</p>
 
   <script>
     const WORLD_WIDTH = 512;
     const WORLD_HEIGHT = 448;
     const SAVE_KEY = "reino_brumavila_npc_v2";
-    const DEBUG_PHYSICS = true; // Desative após conferir os corpos no navegador.
+    const DEBUG_PHYSICS = false; // Ative temporariamente para visualizar os corpos de colisão.
     const VILLAGE_ANCHORS = {
       praca_mercador: { x: 232, y: 204 },
       casa_mercador: { x: 135, y: 152 },
@@ -65,18 +65,22 @@
       constructor(minutes=540,day=1){this.minutes=minutes;this.day=day;}
       update(delta,rate=1.5){this.addMinutes(delta/1000*rate);}
       advanceHours(hours){this.addMinutes(hours*60);}
-      addMinutes(value){this.minutes+=value;while(this.minutes>=1440){this.minutes-=1440;this.day++;}}
+      addMinutes(value){this.minutes+=value;while(this.minutes>=1440){this.minutes-=1440;this.day++;}while(this.minutes<0){this.minutes+=1440;this.day--;}}
       format(){const m=Math.floor(this.minutes)%1440;return `D${this.day} ${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;}
     }
     function loadSaveState(){
       try{
         const raw=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
-        return {clock:new WorldClock(raw?.minutes??540,raw?.day??1),flags:raw?.flags||{},runtime:raw?.runtime||{}};
+        return {clock:new WorldClock(raw?.minutes??540,raw?.day??1),flags:raw?.flags||{},runtime:raw?.runtime||{},chestOpened:Boolean(raw?.chestOpened||raw?.flags?.selo_achado||raw?.flags?.bau_aberto)};
       }catch{return {clock:new WorldClock(),flags:{},runtime:{}};}
     }
-    let {clock:worldClock,flags:saveFlags,runtime:npcRuntime}=loadSaveState();
+    let {clock:worldClock,flags:saveFlags,runtime:npcRuntime,chestOpened:savedChestOpened}=loadSaveState();
+    let saveTimer=0;
     function persistSaveState(){
-      try{localStorage.setItem(SAVE_KEY,JSON.stringify({minutes:worldClock.minutes,day:worldClock.day,flags:saveFlags,runtime:npcRuntime}));}catch{}
+      try{
+        npcs.forEach(npc=>{npcRuntime[npc.npcId]={x:npc.x,y:npc.y,baseY:npc.baseY,roamIndex:npc.roamIndex,roamWait:npc.roamWait,targetPos:{x:npc.targetPos.x,y:npc.targetPos.y}};});
+        localStorage.setItem(SAVE_KEY,JSON.stringify({minutes:worldClock.minutes,day:worldClock.day,flags:saveFlags,runtime:npcRuntime,chestOpened}));
+      }catch{}
     }
     function resolveSlot(data,minutes){
       const m=Math.floor(minutes)%1440;
@@ -86,7 +90,7 @@
     let leader, party = [], cursors, shiftKey, actionKey, enterKey, timeKey, clockText;
     let facing = { x: 0, y: 1 };
     let gameState = "EXPLORE";
-    let chest, chestOpened = false, enemy, alertIcon;
+    let chest, chestOpened = Boolean(savedChestOpened || saveFlags.selo_achado || saveFlags.bau_aberto), enemy, alertIcon;
     let npcs = [];
     let dialogBox, dialogText, dialogFullText = "", dialogIndex = 0, dialogTimer = 0;
     let battleUI, atbBar, atbValue = 0, enemyHP = 30, battleLabel;
@@ -182,16 +186,18 @@
       if (chestOpened) chest.setTint(0x9a855f);
       NPCS_DATA.forEach(data => createScheduledNPC(this, data));
 
-      // Criatura patrulhando a trilha oriental.
-      enemy = this.add.image(430, 245, "dragon").setDisplaySize(28, 30);
-      enemy.setDepth(1265);
-      this.physics.add.existing(enemy);
-      enemy.body.setCollideWorldBounds(true);
-      enemy.body.setSize(10,10);
-      enemy.body.setImmovable(false);
-      solidBodies.forEach(obstacle => this.physics.add.collider(enemy, obstacle));
-      enemy.patrolDir = -1;
-      enemy.startX = 430;
+      // Criatura patrulhando a trilha oriental; derrota permanece salva.
+      if(!saveFlags.patrulha_derrotada){
+        enemy = this.add.image(430,245,"dragon").setDisplaySize(28,30).setDepth(265);
+        this.physics.add.existing(enemy);
+        enemy.body.setCollideWorldBounds(true);
+        enemy.body.setSize(10,10);
+        enemy.body.setOffset(9,18);
+        enemy.body.setImmovable(false);
+        solidBodies.forEach(obstacle=>this.physics.add.collider(enemy,obstacle));
+        enemy.patrolDir=-1;
+        enemy.startX=430;
+      }
       alertIcon = this.add.text(0, 0, "!", {
         fontFamily: "monospace", fontSize: "13px", color: "#ffea00",
         backgroundColor: "#172016", padding: { x: 2, y: 0 }
@@ -201,8 +207,8 @@
       leader.setPosition(248, 246);
       this.physics.add.existing(leader);
       leader.body.setCollideWorldBounds(true);
-      leader.body.setSize(10, 12);
-      leader.body.setOffset(-5, 2);
+      leader.body.setSize(10,12);
+      leader.body.setOffset(2,11);
       solidBodies.forEach(obstacle => this.physics.add.collider(leader, obstacle));
 
       const ally1 = createActor(this, 0xe7c39a, 0x8b5146, 0x4b302d, "char_archer");
@@ -253,7 +259,9 @@
       const pos=VILLAGE_ANCHORS[slot.anchor];
       const actor=createActor(scene,data.skin,data.shirt,0x40352e,
         data.id==="mercador"?"char_merchant":data.id==="guarda"?"char_guard":"char_peasant");
-      actor.setPosition(pos.x,pos.y);
+      const saved=npcRuntime[data.id];
+      const hasSavedPosition=saved && Number.isFinite(saved.x) && Number.isFinite(saved.y);
+      actor.setPosition(hasSavedPosition?saved.x:pos.x,hasSavedPosition?saved.y:pos.y);
       actor.npcId=data.id; actor.data=data; actor.targetPos={x:pos.x,y:pos.y};
       actor.scheduleAnchor={x:pos.x,y:pos.y};
       actor.roamIndex=0; actor.roamWait=500+NPCS_DATA.findIndex(n=>n.id===data.id)*450;
@@ -263,6 +271,11 @@
         : data.id==="moradora"
           ? [[0,0],[7,-3],[10,3],[3,7],[-4,4]]
           : [[0,0],[0,-7],[7,-5],[10,2],[4,7]];
+      actor.roamIndex=hasSavedPosition && Number.isInteger(saved.roamIndex)?Phaser.Math.Clamp(saved.roamIndex,0,actor.roamPoints.length-1):0;
+      actor.roamWait=hasSavedPosition && Number.isFinite(saved.roamWait)?Math.max(0,saved.roamWait):actor.roamWait;
+      actor.baseY=hasSavedPosition && Number.isFinite(saved.baseY)?saved.baseY:actor.y;
+      actor.targetPos=hasSavedPosition && saved.targetPos && Number.isFinite(saved.targetPos.x) && Number.isFinite(saved.targetPos.y)
+        ? {x:saved.targetPos.x,y:saved.targetPos.y} : {x:pos.x,y:pos.y};
       actor.label=scene.add.text(pos.x,pos.y-25,data.name,{
         fontFamily:"Arial",fontSize:"7px",color:"#f3e7c7",
         backgroundColor:"#26382c",padding:{x:2,y:1}
@@ -270,7 +283,7 @@
       scene.physics.add.existing(actor);
       actor.body.setCollideWorldBounds(true);
       actor.body.setSize(10,10);
-      actor.body.setOffset(-5,1);
+      actor.body.setOffset(2,11);
       actor.body.setImmovable(true);
       npcs.push(actor);
     }
@@ -285,7 +298,7 @@
         if(changed){npc.roamIndex=0;npc.roamWait=350;}
         npc.scheduleState=slot.state;
         npc.label.setText(npc.data.name+(slot.state==="SLEEP"?" (zzz)":slot.state==="REST"?" *":""));
-        if(snap) npc.setPosition(pos.x,pos.y);
+        if(snap && !npcRuntime[npc.npcId]) { npc.setPosition(pos.x,pos.y); npc.baseY=pos.y; }
       });
     }
 
@@ -314,7 +327,8 @@
         }
         npc.setDepth(npc.y+11);
         const nearPlayer = Phaser.Math.Distance.Between(leader.x,leader.y,npc.x,npc.y) < 62;
-        npc.label.setPosition(npc.x,npc.y-25).setDepth(npc.y+1201).setVisible(nearPlayer);
+        if(npc.visualSprite) npc.visualSprite.y=-2+Math.sin(npc.animClock/150)*0.7;
+        npc.label.setPosition(npc.x,npc.y-25).setDepth(npc.y+12).setVisible(nearPlayer);
       });
     }
 
@@ -420,7 +434,7 @@
 
     function updateDuskLighting() {
       if (!nightOverlay) return;
-      const minutes = worldClock.minutes;
+      const minutes = worldClock.minutes % 1440;
       const duskStart = 17 * 60 + 30;
       const nightFull = 20 * 60 + 30;
       const progress = Phaser.Math.Clamp((minutes-duskStart)/(nightFull-duskStart),0,1);
@@ -476,6 +490,7 @@
       if(textureKey && scene.textures.exists(textureKey)) {
         const sprite=scene.add.image(0,-2,textureKey).setDisplaySize(20,26);
         c.add(sprite);
+        c.visualSprite=sprite;
       } else {
         const g=scene.add.graphics();
         g.fillStyle(0x152018,.45); g.fillEllipse(0,8,15,6);
@@ -520,7 +535,7 @@
         return;
       }
 
-      if (Phaser.Input.Keyboard.JustDown(timeKey)) {
+      if (gameState==="EXPLORE" && Phaser.Input.Keyboard.JustDown(timeKey)) {
         worldClock.advanceHours(2);
         syncNpcSchedules(false);
         persistSaveState();
@@ -528,6 +543,8 @@
       const previousHour=Math.floor(worldClock.minutes/60);
       worldClock.update(delta,1.5);
       if(Math.floor(worldClock.minutes/60)!==previousHour) syncNpcSchedules(false);
+      saveTimer+=delta;
+      if(saveTimer>=5000){persistSaveState();saveTimer=0;}
       clockText.setText(worldClock.format());
       updateDuskLighting();
       updateNpcMovement(delta);
@@ -663,6 +680,7 @@
         });
         if (enemyHP <= 0) {
           enemy.destroy();
+          enemy=null;
           alertIcon.setVisible(false);
           battleUI.setVisible(false);
           battleLabel.setVisible(false);
