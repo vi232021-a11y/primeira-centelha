@@ -70,13 +70,15 @@
     }
     function normalizeSaveState(raw) {
       const positions = {};
+      const hasStructuredPositions = Boolean(raw?.runtime?.positions);
       const rawPositions = raw?.runtime?.positions || raw?.runtime || {};
       Object.entries(rawPositions).forEach(([npcId, pos]) => {
         if (!pos || typeof pos.x !== "number" || typeof pos.y !== "number") return;
         positions[npcId] = {
           x: pos.x,
           y: pos.y,
-          baseY: Number.isFinite(pos.baseY) ? pos.baseY : pos.y,
+          // Saves antigos mantinham baseY estático; no formato novo ele acompanha y.
+          baseY: hasStructuredPositions && Number.isFinite(pos.baseY) ? pos.baseY : pos.y,
           roamIndex: Number.isInteger(pos.roamIndex) ? pos.roamIndex : 0,
           roamWait: Number.isFinite(pos.roamWait) ? Math.max(0, pos.roamWait) : 0
         };
@@ -96,7 +98,6 @@
       }
     }
     let {clock:worldClock,flags:saveFlags,runtime:npcRuntime,chestOpened:savedChestOpened}=loadSaveState();
-    let saveTimer=0;
     function captureNpcSnapshot() {
       const positions = {};
       npcs.forEach(npc => {
@@ -625,9 +626,10 @@
       }
       const previousHour=Math.floor(worldClock.minutes/60);
       worldClock.update(delta,1.5);
-      if(Math.floor(worldClock.minutes/60)!==previousHour) syncNpcSchedules(false);
-      saveTimer+=delta;
-      if(saveTimer>=5000){persistSaveState();saveTimer=0;}
+      if (Math.floor(worldClock.minutes / 60) !== previousHour) {
+        syncNpcSchedules(false);
+        persistSaveState();
+      }
       clockText.setText(worldClock.format());
       updateDuskLighting();
       updateNpcMovement(delta);
