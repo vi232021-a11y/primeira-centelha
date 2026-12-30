@@ -82,6 +82,7 @@
         localStorage.setItem(SAVE_KEY,JSON.stringify({minutes:worldClock.minutes,day:worldClock.day,flags:saveFlags,runtime:npcRuntime,chestOpened}));
       }catch{}
     }
+    window.addEventListener("pagehide",persistSaveState);
     function resolveSlot(data,minutes){
       const m=Math.floor(minutes)%1440;
       return data.schedule.find(s=>s.start<=s.end?(m>=s.start&&m<s.end):(m>=s.start||m<s.end))||data.schedule[0];
@@ -294,8 +295,7 @@
         const pos=VILLAGE_ANCHORS[slot.anchor];
         const changed = !npc.scheduleAnchor || npc.scheduleAnchor.x!==pos.x || npc.scheduleAnchor.y!==pos.y;
         npc.scheduleAnchor={x:pos.x,y:pos.y};
-        npc.targetPos={x:pos.x,y:pos.y};
-        if(changed){npc.roamIndex=0;npc.roamWait=350;}
+        if(changed){npc.targetPos={x:pos.x,y:pos.y};npc.roamIndex=0;npc.roamWait=350;}
         npc.scheduleState=slot.state;
         npc.label.setText(npc.data.name+(slot.state==="SLEEP"?" (zzz)":slot.state==="REST"?" *":""));
         if(snap && !npcRuntime[npc.npcId]) { npc.setPosition(pos.x,pos.y); npc.baseY=pos.y; }
