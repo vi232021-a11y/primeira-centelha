@@ -194,10 +194,13 @@
         if(rightWidth>0) addSolid(this,rightStart+rightWidth/2,y+13*s,rightWidth,h);
       });
       drawWell(this, 266, 222);
-      // Bloqueio acompanha a base de pedra do poço, sem fechar a área superior da arte.\n      const wellBlocker = addSolid(this,266,220,30,30);
+      // Bloqueio acompanha a base de pedra do poço, sem fechar a área superior da arte.
+      const wellBlocker = addSolid(this,266,220,30,30);
       drawFence(this, 40, 270, 70);
       drawFence(this, 430, 190, 42);
-      // Bloqueadores cobrem toda a altura das cercas, inclusive as pontas superiores.\n      addSolid(this,75,262,72,18);\n      addSolid(this,451,182,44,18);
+      // Bloqueadores cobrem toda a altura das cercas, inclusive as pontas superiores.
+      addSolid(this,75,262,72,18);
+      addSolid(this,451,182,44,18);
 
       const treeSpots = [
         [28,35],[45,145],[35,205],[45,370],[80,405],[180,390],[220,350],
