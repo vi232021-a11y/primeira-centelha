@@ -194,7 +194,10 @@
         if(rightWidth>0) addSolid(this,rightStart+rightWidth/2,y+13*s,rightWidth,h);
       });
       drawWell(this, 266, 222);
-      // Bloqueio acompanha a base de pedra do poço, sem fechar a área superior da arte.\n      const wellBlocker = addSolid(this,266,226,36,24);
+      // Bloqueio acompanha a base de pedra do poço, sem fechar a área superior da arte.\n      const wellBlocker = this.add.zone(266, 226, 38, 24);
+      this.physics.add.existing(wellBlocker, true);
+      wellBlocker.body.setSize(38, 24);
+      wellBlocker.body.updateFromGameObject();
       drawFence(this, 40, 270, 70);
       drawFence(this, 430, 190, 42);
       // Bloqueadores cobrem toda a altura das cercas, inclusive as pontas superiores.\n      addSolid(this,75,262,72,18);\n      addSolid(this,451,182,44,18);
@@ -255,6 +258,7 @@
       leader.body.setSize(10,12);
       leader.body.setOffset(-5,2);
       solidBodies.forEach(obstacle => this.physics.add.collider(leader, obstacle));
+      this.physics.add.collider(leader, wellBlocker);
 
       const ally1 = createActor(this, 0xe7c39a, 0x8b5146, 0x4b302d, "char_archer");
       const ally2 = createActor(this, 0xe8c9a2, 0x63764a, 0x35442f, "char_peasant");
