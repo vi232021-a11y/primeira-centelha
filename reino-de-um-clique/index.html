@@ -68,6 +68,15 @@
       addMinutes(value){this.minutes+=value;while(this.minutes>=1440){this.minutes-=1440;this.day++;}while(this.minutes<0){this.minutes+=1440;this.day--;}}
       format(){const m=Math.floor(this.minutes)%1440;return `D${this.day} ${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;}
     }
+    function isChestAlreadyOpened(raw = null, flags = null) {
+      return Boolean(
+        raw?.chestOpened ||
+        raw?.flags?.bau_aberto ||
+        raw?.flags?.selo_achado ||
+        flags?.bau_aberto ||
+        flags?.selo_achado
+      );
+    }
     function normalizeSaveState(raw) {
       const positions = {};
       const hasStructuredPositions = Boolean(raw?.runtime?.positions);
@@ -87,7 +96,7 @@
         clock: new WorldClock(raw?.minutes ?? 540, raw?.day ?? 1),
         flags: raw?.flags || {},
         runtime: { positions },
-        chestOpened: Boolean(raw?.chestOpened || raw?.flags?.selo_achado || raw?.flags?.bau_aberto)
+        chestOpened: isChestAlreadyOpened(raw, raw?.flags)
       };
     }
     function loadSaveState() {
@@ -173,7 +182,8 @@
     function create() {
       solidBodies = [];
       npcs = [];
-      chestOpened = !!saveFlags.selo_achado;
+      chestOpened = isChestAlreadyOpened(null, saveFlags);
+      saveFlags.bau_aberto = Boolean(saveFlags.bau_aberto || chestOpened);
       drawTerrain(this);
       drawPaths(this);
       drawPond(this, 78, 92);
@@ -405,31 +415,51 @@
     // Rotina contínua: cada habitante caminha entre pequenos pontos da sua área
     // de trabalho/descanso e retorna ao ponto-base quando o horário muda.
     function updateNpcMovement(delta) {
-      npcs.forEach(npc=>{
-        const dx=npc.targetPos.x-npc.x, dy=npc.targetPos.y-npc.y;
-        const distance=Math.hypot(dx,dy);
-        npc.animClock+=delta;
-        npc.walking=distance>1;
-        if(npc.walking){
-          const step=Math.min(distance,24*delta/1000);
-          npc.setPosition(npc.x+dx/distance*step,npc.y+dy/distance*step);
-          // Inclinação discreta durante a caminhada, sem alterar o corpo de colisão.
-          npc.rotation=Math.sin(npc.animClock/85)*0.035;
+      npcs.forEach(npc => {
+        const dx = npc.targetPos.x - npc.x;
+        const dy = npc.targetPos.y - npc.y;
+        const distance = Math.hypot(dx, dy);
+        npc.animClock += delta;
+        npc.walking = distance > 1;
+
+        let nextX = npc.x;
+        let nextY = npc.y;
+
+        if (npc.walking) {
+          const step = Math.min(distance, 24 * delta / 1000);
+          nextX += (dx / distance) * step;
+          nextY += (dy / distance) * step;
         } else {
-          npc.rotation=Math.sin(npc.animClock/520)*0.012;
-          npc.roamWait-=delta;
-          if(npc.roamWait<=0){
-            npc.roamIndex=(npc.roamIndex+1)%npc.roamPoints.length;
-            const [ox,oy]=npc.roamPoints[npc.roamIndex];
-            npc.targetPos={x:npc.scheduleAnchor.x+ox,y:npc.scheduleAnchor.y+oy};
-            npc.roamWait=900;
+          npc.roamWait -= delta;
+          if (npc.roamWait <= 0) {
+            npc.roamIndex = (npc.roamIndex + 1) % npc.roamPoints.length;
+            const [ox, oy] = npc.roamPoints[npc.roamIndex];
+            npc.targetPos = {
+              x: npc.scheduleAnchor.x + ox,
+              y: npc.scheduleAnchor.y + oy
+            };
+            npc.roamWait = 900;
           }
         }
-        npc.baseY = npc.y;
+
+        // baseY acompanha apenas a posição física; a animação fica no sprite filho.
+        npc.setPosition(nextX, nextY);
+        npc.baseY = nextY;
+        npc.rotation = 0;
+
+        if (npc.visualSprite) {
+          const walkBob = npc.walking ? Math.abs(Math.sin(npc.animClock / 110)) * 1.6 : 0;
+          const idleBreath = !npc.walking ? Math.sin(npc.animClock / 520) * 0.45 : 0;
+          npc.visualSprite.y = -2 - walkBob + idleBreath;
+        }
+
         npc.setDepth(npc.baseY + 11);
-        const nearPlayer = Phaser.Math.Distance.Between(leader.x,leader.y,npc.x,npc.y) < 62;
-        if(npc.visualSprite) npc.visualSprite.y=-2+Math.sin(npc.animClock/150)*0.7;
-        npc.label.setPosition(npc.x,npc.baseY-25).setDepth(npc.baseY+12).setVisible(nearPlayer);
+        const nearPlayer = Phaser.Math.Distance.Between(
+          leader.x, leader.y, npc.x, npc.baseY
+        ) < 62;
+        npc.label.setPosition(npc.x, npc.baseY - 25)
+          .setDepth(npc.baseY + 12)
+          .setVisible(nearPlayer);
       });
     }
 
@@ -627,6 +657,8 @@
         }
       }
       garden.setDepth(390);
+      // Faixa de colisão na base: permite passar atrás da horta e impede atravessá-la pela frente.
+      addSolid(scene,158.5,381,41,12);
     }
 
     function drawDetails(scene) {
@@ -767,6 +799,7 @@
       if (nearest.type === "chest") {
         if (!chestOpened) {
           chestOpened = true;
+          saveFlags.bau_aberto = true;
           saveFlags.selo_achado = true;
           chest.setTint(0x9a855f);
           persistSaveState();
