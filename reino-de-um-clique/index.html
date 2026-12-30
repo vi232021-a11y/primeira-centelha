@@ -577,12 +577,17 @@
         [315,78],[455,350]
       ];
       bushes.forEach(([x,y],i) => {
+        const width = i%3===0 ? 22 : 19;
+        const height = i%3===0 ? 17 : 15;
         scene.add.ellipse(x,y+5,18,6,0x18271b,.28).setDepth(y+1);
         scene.add.image(x,y-2,"bush")
-          .setDisplaySize(i%3===0?22:19,i%3===0?17:15)
+          .setDisplaySize(width,height)
           .setDepth(y+6);
-        // Corpo baixo: folhas decorativas podem se sobrepor ao jogador.
-        addSolid(scene,x,y+3,10,5);
+        // A caixa acompanha a largura de cada variante e fica dentro da base visível.
+        const bodyWidth = width * 0.62;
+        const bodyHeight = 4;
+        const bodyY = y - 2 + height/2 - bodyHeight/2 - 0.5;
+        addSolid(scene,x,bodyY,bodyWidth,bodyHeight);
       });
 
       const rocks = [
@@ -590,11 +595,16 @@
         [485,215],[445,85],[18,390]
       ];
       rocks.forEach(([x,y],i) => {
+        const width = i%2===0 ? 13 : 11;
+        const height = i%2===0 ? 10 : 9;
         scene.add.ellipse(x,y+3,11,4,0x18271b,.25).setDepth(y+1);
         scene.add.image(x,y,"rock")
-          .setDisplaySize(i%2===0?13:11,i%2===0?10:9)
+          .setDisplaySize(width,height)
           .setDepth(y+4);
-        addSolid(scene,x,y+2,8,5);
+        // A colisão é calculada a partir do tamanho real exibido de cada pedra.
+        const bodyWidth = width * 0.68;
+        const bodyHeight = height * 0.38;
+        addSolid(scene,x,y + height/2 - bodyHeight/2 - 0.5,bodyWidth,bodyHeight);
       });
 
       // Horta pequena ao sul da vila, com canteiros de terra e mudas.
